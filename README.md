@@ -39,3 +39,5 @@ Named after Eduard Imhof, who painted the Swiss relief maps. His rules are the s
 It does not know hills, time-dependent closures, or bans that run over a whole way.
 
 Not possible with open data: live traffic, reviews, street-level imagery everywhere. Search and public transport need a connection, and so do routes outside a saved region.
+
+Saved places and history stay on the phone: they are not part of Android backup or device transfer, so a new phone starts empty.

@@ -1,6 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Saved places come along to a new phone; the map cache does not, it would be hundreds of megabytes. -->
+<!-- The WebView profile holds saved places and the history of routes and positions. None of it leaves the phone,
+     neither by cloud backup nor by transfer to a new phone, so every domain is excluded in both. -->
 <data-extraction-rules>
-    <cloud-backup><exclude domain="root" path="." /></cloud-backup>
-    <device-transfer><exclude domain="root" path="app_webview/Default/Service Worker" /><exclude domain="root" path="app_webview/Default/WebStorage" /><exclude domain="root" path="app_webview/Default/File System" /><exclude domain="root" path="cache" /></device-transfer>
+    <cloud-backup>
+        <exclude domain="root" path="." />
+        <exclude domain="file" path="." />
+        <exclude domain="database" path="." />
+        <exclude domain="sharedpref" path="." />
+        <exclude domain="external" path="." />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="root" path="." />
+        <exclude domain="file" path="." />
+        <exclude domain="database" path="." />
+        <exclude domain="sharedpref" path="." />
+        <exclude domain="external" path="." />
+    </device-transfer>
 </data-extraction-rules>
