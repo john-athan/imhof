@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Saved places come along to a new phone; the map cache does not, it would be hundreds of megabytes. -->
+<data-extraction-rules>
+    <cloud-backup><exclude domain="root" path="." /></cloud-backup>
+    <device-transfer><exclude domain="root" path="app_webview/Default/Service Worker" /><exclude domain="root" path="app_webview/Default/WebStorage" /><exclude domain="root" path="app_webview/Default/File System" /><exclude domain="root" path="cache" /></device-transfer>
+</data-extraction-rules>

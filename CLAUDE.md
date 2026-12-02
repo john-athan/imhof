@@ -1,0 +1,14 @@
+# imhof
+
+- **Tests make no sound.** This Mac is in use. Headless Chrome gets `--mute-audio` and a stubbed `speechSynthesis` and
+  `play()`; the emulator runs with `-no-window -no-audio`. Check recordings by transcribing the files (`whisper-cli`).
+- **The voice is Kokoro** (af_heart, English, as in peppermint), recorded ahead by `app/tools/voice.ts`. Never the
+  platform's speech engine. A new line goes into `app/shared/voice.ts`, then run the tool: it records only what is missing.
+- Everything painted is in `app/client/map/style.ts` and `app/shared/light.ts`. Judge it in screenshots at phone size, in
+  all four lights, flat and tilted. The relief light stays in the northwest and anchored to the map.
+- `app/shared/` has no DOM and is what the tests cover. `app/client/map/controller.ts` is the only file that touches the map.
+- Move the camera with `offset`, never with `padding`: MapLibre keeps padding and adds the next one to it.
+- A tile source, API or image host needs its entry in `sources.ts` and in the CSP of `app/client/index.html`.
+- The router is `app/shared/router/` (no DOM). A change to its costs or turns gets a run of `tools/graph/referee.ts`; the
+  answers are kept in `router-data/referee.json`, so only changed routes ask the server. Never ask it faster than that.
+- A change to `format.ts` or `tags.ts` makes every region file stale: new `MAGIC`, new build.

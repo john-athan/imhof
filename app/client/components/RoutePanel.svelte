@@ -1,0 +1,46 @@
+<script lang="ts">
+  import Icon from "./Icon.svelte"; import Profile from "./Profile.svelte"; import { s, go, keep } from "../lib/state.svelte"; import * as A from "../lib/actions"; import { climb, modeColor, type Mode, type Route } from "../../shared/routes";
+  const MODES: [Mode, string][] = [["auto", "Auto"], ["transit", "Bahn"], ["bicycle", "Rad"], ["pedestrian", "Zu Fuß"]];
+  const r = $derived(s.routes[s.chosen]), c = $derived(s.profile ? climb(s.profile) : null);
+  const label = (i: number) => s.stops[i].me ? "Mein Standort" : s.stops[i].place?.name ?? "Ziel wählen";
+  const day = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}T${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+  const avoid = (k: "motorway" | "toll" | "ferry") => { s.avoid = { ...s.avoid, [k]: !s.avoid[k] }; keep("avoid", s.avoid); A.plan(); };
+  const legs = (x: Route) => x.legs!.filter(l => l.mode !== "WALK" || l.end - l.start > 100000);
+  const note = (x: Route, i: number) => [x.via ? `über ${x.via}` : "", x.toll ? "Maut" : "", x.ferry ? "Fähre" : ""].filter(Boolean).join(", ") || (i ? "Andere Strecke" : "Beste Strecke");
+</script>
+<div class="stops">
+  <div class="rail">{#each s.stops as st, i}<button class="stop" class:last={i === s.stops.length - 1} class:empty={!st.me && !st.place} onclick={() => { s.editing = i; s.query = ""; s.found = []; s.typing = true; s.detent = "full"; }}><i></i><span>{label(i)}</span>{#if s.stops.length > 2 && i > 0 && i < s.stops.length - 1}<em role="button" tabindex="0" aria-label="Halt entfernen" onclick={e => { e.stopPropagation(); A.dropStop(i); }} onkeydown={e => e.key === "Enter" && A.dropStop(i)}><Icon name="close" size={17} /></em>{/if}</button>{/each}</div>
+  <div class="side"><button aria-label="Start und Ziel tauschen" onclick={A.swap}><Icon name="swap" size={20} /></button>{#if s.mode !== "transit" && s.stops.length < 6}<button aria-label="Halt hinzufügen" onclick={A.addStop}><Icon name="plus" size={20} /></button>{/if}</div>
+</div>
+<div class="modes" role="tablist">{#each MODES as [m, name]}<button role="tab" aria-selected={s.mode === m} class:on={s.mode === m} onclick={() => A.setMode(m)}><Icon name={m} size={23} />{name}</button>{/each}</div>
+{#if s.mode === "transit"}
+  <div class="when"><button class:on={!s.when} onclick={() => { s.when = null; s.arrive = false; A.plan(); }}>Jetzt</button><button class:on={!!s.when && !s.arrive} onclick={() => { s.when ??= new Date(Date.now() + 600000); s.arrive = false; A.plan(); }}>Abfahrt</button><button class:on={s.arrive} onclick={() => { s.when ??= new Date(Date.now() + 3600000); s.arrive = true; A.plan(); }}>Ankunft</button>{#if s.when}<input type="datetime-local" value={day(s.when)} onchange={e => { const d = new Date(e.currentTarget.value); if (!isNaN(d.getTime())) { s.when = d; A.plan(); } }} />{/if}</div>
+{:else if s.mode === "auto"}
+  <div class="when">{#each [["motorway", "Autobahn"], ["toll", "Maut"], ["ferry", "Fähre"]] as [k, n]}<button class:on={s.avoid[k as "toll"]} aria-pressed={!!s.avoid[k as "toll"]} onclick={() => avoid(k as "toll")}>{s.avoid[k as "toll"] ? "ohne" : "mit"} {n}</button>{/each}</div>
+{/if}
+{#if s.routing}<div class="wait"><span></span><span></span></div>
+{:else if s.routeError}<p class="note">{s.routeError}</p><button class="ghost" onclick={A.plan}>Noch einmal</button>
+{:else if s.mode === "transit"}
+  {#each s.routes as x, i}<button class="trip" class:on={i === s.chosen} onclick={() => { if (i === s.chosen) go("steps", "full"); else A.choose(i); }}>
+    <span class="hd"><b>{A.clock(x.start!)} bis {A.clock(x.end!)}</b><span>{A.minutes(x.time)}</span></span>
+    <span class="bar">{#each legs(x) as l}<i style:flex={Math.max(1, (l.end - l.start) / 60000)} style:background={l.mode === "WALK" ? "var(--line)" : l.color ?? modeColor(l.mode)} style:color={l.mode === "WALK" ? "var(--soft)" : l.textColor ?? "#fff"}>{l.mode === "WALK" ? "" : l.line}</i>{/each}</span>
+    <small>{x.transfers ? `${x.transfers} mal umsteigen` : legs(x).some(l => l.mode !== "WALK") ? "ohne Umstieg" : "zu Fuß"}{#if legs(x).some(l => l.cancelled)}, <em>fällt teils aus</em>{:else if legs(x).some(l => l.live)}, Echtzeit{/if}</small>
+  </button>{/each}
+{:else if r}
+  <div class="go"><button class="main" onclick={() => A.startGuide()}><Icon name="go" size={20} />Los</button><button aria-label="Wegbeschreibung" onclick={() => go("steps", "full")}><Icon name="list" /></button><button aria-label="Probefahrt" onclick={() => A.startGuide(true)}><Icon name="play" /></button></div>
+  {#each s.routes as x, i}<button class="trip" class:on={i === s.chosen} onclick={() => A.choose(i)}><span class="hd"><b>{A.minutes(x.time)}</b><span>{A.meters(x.length)}</span></span><small>{note(x, i)}</small></button>{/each}
+  <p class="src">{s.own ? "Auf diesem Gerät berechnet" : "Vom Server des FOSSGIS berechnet"}</p>
+  {#if s.profile && c}<Profile data={s.profile} up={c.up} down={c.down} />{/if}
+{/if}
+<style>
+  .src{color:var(--soft);font-size:13px;padding:6px 14px}
+  .stops{display:flex;gap:6px;background:var(--paper2);border-radius:16px;padding:4px 4px 4px 0;margin-bottom:12px}.rail{flex:1;min-width:0}.stop{display:flex;align-items:center;gap:13px;width:100%;border:0;background:none;text-align:left;height:44px;padding:0 4px 0 16px;position:relative;font-size:16px;font-weight:500}.stop span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.stop.empty span{color:var(--soft)}
+  .stop i{width:12px;height:12px;border-radius:50%;box-shadow:inset 0 0 0 3px var(--soft);flex:none}.stop.last i{background:var(--accent);box-shadow:none;border-radius:50% 50% 50% 0;transform:rotate(-45deg)}.stop:not(.last)::after{content:"";position:absolute;left:21px;top:31px;height:26px;border-left:2px dotted var(--soft);opacity:.6}.stop em{padding:10px;color:var(--soft)}
+  .side{display:flex;flex-direction:column;justify-content:center}.side button{width:44px;height:44px;border:0;background:none;display:grid;place-items:center;color:var(--soft)}
+  .modes{display:flex;gap:6px;margin-bottom:10px}.modes button{flex:1;border:0;background:none;border-radius:14px;padding:8px 0 7px;display:grid;justify-items:center;gap:3px;font-size:13px;font-weight:500;color:var(--soft)}.modes .on{background:var(--accentSoft);color:var(--accent);font-weight:600}
+  .when{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:8px}.when button,.when input{border:0;background:var(--paper2);border-radius:10px;padding:8px 13px;font-size:14px;font-weight:500;color:var(--soft);min-height:38px}.when .on{background:var(--accentSoft);color:var(--accent)}
+  .trip{display:block;width:100%;text-align:left;border:0;background:none;border-radius:14px;padding:11px 14px;margin:2px 0}.trip.on{background:var(--accentSoft)}.hd{display:flex;justify-content:space-between;align-items:baseline;font-size:15px;color:var(--soft);font-variant-numeric:tabular-nums}.hd b{font-size:20px;font-weight:600;color:var(--ink)}.trip small{color:var(--soft);font-size:14px}.trip em{color:var(--bad);font-style:normal}
+  .bar{display:flex;gap:2px;margin:8px 0 6px;height:24px}.bar i{min-width:7px;border-radius:5px;display:grid;place-items:center;font-style:normal;font-weight:700;font-size:13px;overflow:hidden;white-space:nowrap}
+  .go{display:flex;gap:8px;margin:4px 0 10px}.go button{height:52px;min-width:52px;border:0;border-radius:16px;background:var(--paper2);display:grid;place-items:center}.go .main{flex:1;display:flex;align-items:center;justify-content:center;gap:9px;background:var(--accent);color:var(--onAccent);font-size:18px;font-weight:600}
+  .wait span{display:block;height:58px;border-radius:14px;background:var(--paper2);margin:6px 0;opacity:.8}.ghost{border:0;background:var(--paper2);border-radius:12px;padding:11px 16px;font-weight:600}
+</style>

@@ -1,0 +1,15 @@
+{
+  "name": "imhof",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "bun run build.ts",
+    "dev": "bun run build.ts --dev && bun server/main.ts",
+    "start": "bun server/main.ts",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "maplibre-gl": "6.19.0",
+    "svelte": "5.58.0"
+  }
+}

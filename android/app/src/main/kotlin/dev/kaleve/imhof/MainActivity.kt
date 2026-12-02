@@ -1,0 +1,190 @@
+package dev.kaleve.imhof
+
+import android.Manifest
+import android.annotation.SuppressLint
+import android.app.Activity
+import android.content.Intent
+import android.content.pm.ApplicationInfo
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
+import android.location.Location
+import android.net.Uri
+import android.os.Bundle
+import android.view.Surface
+import android.view.View
+import android.view.WindowInsets
+import android.view.WindowInsetsController
+import android.view.WindowManager
+import android.webkit.JavascriptInterface
+import android.webkit.RenderProcessGoneDetail
+import android.webkit.ValueCallback
+import android.webkit.WebChromeClient
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import android.window.OnBackInvokedDispatcher
+import org.json.JSONObject
+import kotlin.concurrent.thread
+
+/** The web app from the APK in a WebView, plus what a page cannot do: see [Bridge]. Nothing else lives here. */
+class MainActivity : Activity(), SensorEventListener {
+    private lateinit var web: WebView
+    private lateinit var locator: Locator
+    private lateinit var voice: Voice
+    private var link = ""
+    private var guiding = false
+    private var lastHeading = 0L
+
+    @SuppressLint("SetJavaScriptEnabled")
+    override fun onCreate(saved: Bundle?) {
+        super.onCreate(saved)
+        window.setDecorFitsSystemWindows(false)
+        locator = Locator(applicationContext, ::sendFix)
+        voice = Voice(applicationContext)
+        web = WebView(this)
+        web.setBackgroundColor(0xFF16305A.toInt())
+        with(web.settings) {
+            javaScriptEnabled = true; domStorageEnabled = true; allowFileAccess = false; allowContentAccess = false
+            textZoom = 100
+            userAgentString = "$userAgentString Imhof/0.1"
+        }
+        // while guiding with the screen off the page must keep running
+        web.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false)
+        web.webViewClient = Client()
+        web.webChromeClient = Chooser()
+        web.addJavascriptInterface(Bridge(), "ImhofShell")
+        web.isHapticFeedbackEnabled = true
+        WebView.setWebContentsDebuggingEnabled(applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0)
+        web.setOnApplyWindowInsetsListener { v, i -> insets(v, i); i }
+        setContentView(web)
+        onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT) {
+            web.evaluateJavascript("window.imhof?imhof.back():false") { if (it != "true") moveTaskToBack(true) }
+        }
+        take(intent)
+        web.loadUrl(ORIGIN)
+    }
+
+    override fun onNewIntent(i: Intent) { super.onNewIntent(i); take(i) }
+    override fun onDestroy() { locator.stop(); voice.hush(); GuideService.stop(this); web.destroy(); super.onDestroy() }
+    override fun onStop() { super.onStop(); if (!guiding) locator.stop() }
+    override fun onStart() { super.onStart(); if (wanted) locator.start() }
+    private var wanted = false
+
+    private fun take(i: Intent?) {
+        val raw = when (i?.action) {
+            Intent.ACTION_VIEW -> i.dataString
+            Intent.ACTION_SEND -> i.getStringExtra(Intent.EXTRA_TEXT)?.let(Links::fromText)
+            else -> null
+        } ?: return
+        if (!Links.isShort(raw)) return hand(raw)
+        thread { val u = runCatching { Links.expand(raw) }.getOrDefault(raw); runOnUiThread { hand(u) } }
+    }
+    /** The page may not be there yet: then it asks for the link itself (Bridge.intent). */
+    private fun hand(uri: String) { link = uri; js("if(window.imhof&&window.__map){ImhofShell.intent();imhof.link(${JSONObject.quote(uri)})}") }
+
+    private fun js(code: String) = web.evaluateJavascript(code, null)
+
+    private fun sendFix(l: Location) {
+        val o = JSONObject().put("acc", l.accuracy.toDouble()).put("time", l.time)
+            .put("speed", if (l.hasSpeed()) l.speed.toDouble() else JSONObject.NULL).put("heading", if (l.hasBearing()) l.bearing.toDouble() else JSONObject.NULL)
+        js("window.imhof&&imhof.fix(Object.assign($o,{at:[${l.longitude},${l.latitude}]}))")
+    }
+
+    /** The page lays itself out under the bars; it needs their height in its own pixels. */
+    private fun insets(v: View, i: WindowInsets) {
+        val b = i.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout()); val d = v.resources.displayMetrics.density
+        bars = "${b.top / d},${b.bottom / d}"
+        safe = "if(document.documentElement){document.documentElement.style.setProperty('--st','${b.top / d}px');document.documentElement.style.setProperty('--sb','${b.bottom / d}px');dispatchEvent(new Event('resize'))}"
+        js(safe)
+    }
+    @Volatile private var bars = "0,0"
+    private var safe = ""
+
+    override fun onRequestPermissionsResult(code: Int, p: Array<out String>, r: IntArray) {
+        if (code != 1) return
+        if (locator.allowed()) locator.start() else js("window.imhof&&imhof.denied()")
+    }
+
+    override fun onSensorChanged(e: SensorEvent) {
+        val now = System.currentTimeMillis(); if (now - lastHeading < 90) return; lastHeading = now
+        val m = FloatArray(9); val o = FloatArray(3)
+        SensorManager.getRotationMatrixFromVector(m, e.values); SensorManager.getOrientation(m, o)
+        val turn = when (display?.rotation) { Surface.ROTATION_90 -> 90; Surface.ROTATION_180 -> 180; Surface.ROTATION_270 -> 270; else -> 0 }
+        js("window.imhof&&imhof.heading(${((Math.toDegrees(o[0].toDouble()) + turn + 360) % 360).toInt()})")
+    }
+    override fun onAccuracyChanged(s: Sensor?, a: Int) {}
+
+    private inner class Client : WebViewClient() {
+        override fun shouldInterceptRequest(v: WebView, r: WebResourceRequest): WebResourceResponse? {
+            if (r.url.host != HOST) return null
+            val path = (r.url.path ?: "/").trimStart('/').ifEmpty { "index.html" }
+            if (".." in path) return missing()
+            return try { WebResourceResponse(mime(path), if (path.endsWith(".html")) "utf-8" else null, 200, "OK", mapOf("Cache-Control" to "no-cache"), assets.open("web/$path")) } catch (_: java.io.IOException) { missing() }
+        }
+        private fun missing() = WebResourceResponse("text/plain", "utf-8", 404, "Not Found", emptyMap(), "".byteInputStream())
+        override fun shouldOverrideUrlLoading(v: WebView, r: WebResourceRequest): Boolean { if (r.url.host == HOST) return false; openOutside(r.url.toString()); return true }
+        override fun onPageFinished(v: WebView, url: String) { js(safe) }
+        override fun onRenderProcessGone(v: WebView, d: RenderProcessGoneDetail): Boolean { recreate(); return true }
+    }
+
+    /** The page's file field: the region file for routes without net. */
+    private var chosen: ValueCallback<Array<Uri>>? = null
+    private inner class Chooser : WebChromeClient() {
+        override fun onShowFileChooser(v: WebView, done: ValueCallback<Array<Uri>>, p: FileChooserParams): Boolean {
+            chosen?.onReceiveValue(null); chosen = done
+            return runCatching { startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), 3) }.onFailure { chosen = null }.isSuccess
+        }
+    }
+    @Deprecated("the platform's own way without androidx")
+    override fun onActivityResult(code: Int, result: Int, data: Intent?) {
+        if (code == 3) { chosen?.onReceiveValue(if (result == RESULT_OK) data?.data?.let { arrayOf(it) } else null); chosen = null }
+    }
+
+    private fun openOutside(url: String) {
+        val u = Uri.parse(url); if (u.scheme !in setOf("https", "http", "tel", "mailto")) return
+        runCatching { startActivity(Intent(if (u.scheme == "tel") Intent.ACTION_DIAL else Intent.ACTION_VIEW, u)) }
+    }
+
+    /** Called from the page (client/lib/native.ts), on a WebView thread. */
+    inner class Bridge {
+        @JavascriptInterface fun startLocation() = runOnUiThread {
+            wanted = true
+            if (locator.allowed()) locator.start() else requestPermissions(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION), 1)
+        }
+        @JavascriptInterface fun stopLocation() = runOnUiThread { wanted = false; locator.stop() }
+        @JavascriptInterface fun startGuide(text: String) = runOnUiThread {
+            guiding = true; window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 2)
+            if (locator.allowed()) runCatching { GuideService.start(this@MainActivity, text) }
+        }
+        @JavascriptInterface fun updateGuide(text: String) = runOnUiThread { if (guiding) GuideService.update(this@MainActivity, text) }
+        @JavascriptInterface fun stopGuide() = runOnUiThread { guiding = false; window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); GuideService.stop(this@MainActivity) }
+        @JavascriptInterface fun speak(clips: String) = runOnUiThread { voice.say(clips.split(",")) }
+        @JavascriptInterface fun hush() = runOnUiThread { voice.hush() }
+        @JavascriptInterface fun share(text: String) = runOnUiThread { startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null)) }
+        @JavascriptInterface fun open(url: String) = runOnUiThread { openOutside(url) }
+        /** The link the app was opened with, once. */
+        @JavascriptInterface fun intent(): String = link.also { link = "" }
+        @JavascriptInterface fun light(dark: Boolean) = runOnUiThread {
+            val m = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
+            window.insetsController?.setSystemBarsAppearance(if (dark) 0 else m, m)
+        }
+        /** Height of the bars in the page's pixels, "top,bottom", for the first layout. */
+        @JavascriptInterface fun bars(): String = bars
+        @JavascriptInterface fun heading(on: Boolean) = runOnUiThread {
+            val sm = getSystemService(SensorManager::class.java); sm.unregisterListener(this@MainActivity)
+            if (on) sm.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)?.let { sm.registerListener(this@MainActivity, it, SensorManager.SENSOR_DELAY_UI) }
+        }
+    }
+
+    companion object {
+        private const val HOST = "imhof.localhost"
+        private const val ORIGIN = "https://$HOST/"
+        fun mime(path: String) = when (path.substringAfterLast('.')) {
+            "html" -> "text/html"; "js", "mjs" -> "text/javascript"; "css" -> "text/css"; "svg" -> "image/svg+xml"; "json" -> "application/json"; "ttf" -> "font/ttf"; "ogg" -> "audio/ogg"; "png" -> "image/png"; else -> "application/octet-stream"
+        }
+    }
+}
