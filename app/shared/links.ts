@@ -3,7 +3,7 @@ import { coordinates } from "./places";
 import type { Pt } from "./geo";
 export type Link = { at?: Pt; zoom?: number; query?: string; to?: string; toAt?: Pt; mode?: "auto" | "bicycle" | "pedestrian" | "transit" };
 const pt = (s: string | null | undefined): Pt | null => (s ? coordinates(s.replace("loc:", "")) : null);
-export function parseLink(uri: string): Link | null {
+function parse(uri: string): Link | null {
   let m: RegExpExecArray | null;
   if ((m = /^geo:(-?[\d.]+),(-?[\d.]+)[^?]*(?:\?(.*))?$/.exec(uri))) {
     const q = new URLSearchParams(m[3] ?? ""), raw = q.get("q"), zoom = Number(q.get("z")) || undefined;
@@ -31,4 +31,13 @@ export function parseLink(uri: string): Link | null {
   const osm = /map=(\d+)\/(-?[\d.]+)\/(-?[\d.]+)/.exec(u.hash); if (osm) return { at: [Number(osm[3]), Number(osm[2])], zoom: Number(osm[1]) };
   if (q.get("mlat") && q.get("mlon")) return { at: [Number(q.get("mlon")), Number(q.get("mlat"))] };
   return null;
+}
+const sane = (p?: Pt) => !!p && Number.isFinite(p[0]) && Number.isFinite(p[1]) && Math.abs(p[1]) <= 90 && Math.abs(p[0]) <= 180;
+/** Links come from any app on the phone: a malformed escape or a latitude of 999 must end as "not understood", never as an exception in the page. */
+export function parseLink(uri: string): Link | null {
+  let l: Link | null; try { l = parse(uri); } catch { return null; }
+  if (!l) return null;
+  if (!sane(l.at)) delete l.at;
+  if (!sane(l.toAt)) delete l.toAt;
+  return l.at || l.toAt || l.query || l.to ? l : null;
 }

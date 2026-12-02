@@ -1,5 +1,5 @@
 // Every outside service the map talks to, in one place. All are open, keyless and run by communities or public bodies;
-// each can be swapped for an instance of your own by changing its line.
+// each can be swapped for an instance of your own by changing its line here and its host in the CSP of client/index.html.
 export const SRC = {
   tilejson: "https://tiles.openfreemap.org/planet",
   dem: "https://tiles.mapterhorn.com/{z}/{x}/{y}.webp",

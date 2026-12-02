@@ -23,7 +23,7 @@ Named after Eduard Imhof, who painted the Swiss relief maps. His rules are the s
 
 ## How it is built
 
-`app/` is the whole application: Svelte and MapLibre GL JS, built by Bun. `android/` is a WebView around it with the platform's location, sensors and media, and no libraries. There is no server: it talks straight to the open services in [`app/shared/sources.ts`](app/shared/sources.ts), and swapping one for your own instance is a change of one line.
+`app/` is the whole application: Svelte and MapLibre GL JS, built by Bun. `android/` is a WebView around it with the platform's location, sensors and media, and no libraries. There is no server: it talks straight to the open services in [`app/shared/sources.ts`](app/shared/sources.ts), and swapping one for your own instance is a change of one line there plus its host in the Content-Security-Policy of [`app/client/index.html`](app/client/index.html), which otherwise blocks it.
 
 | | |
 | --- | --- |

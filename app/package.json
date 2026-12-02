@@ -4,8 +4,8 @@
   "type": "module",
   "scripts": {
     "build": "bun run build.ts",
-    "dev": "bun run build.ts --dev && bun server/main.ts",
-    "start": "bun server/main.ts",
+    "dev": "bun run build.ts --dev && bun tools/serve.ts",
+    "start": "bun tools/serve.ts",
     "test": "bun test"
   },
   "dependencies": {

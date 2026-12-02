@@ -11,3 +11,9 @@ test("links from other apps", () => {
   expect(parseLink("https://www.openstreetmap.org/#map=16/48.137/11.575")).toEqual({ at: [11.575, 48.137], zoom: 16 });
   expect(parseLink("https://maps.app.goo.gl/abc")).toBeNull();
 });
+test("links that are broken end as not understood", () => {
+  expect(parseLink("geo:999,999")).toBeNull();
+  expect(parseLink("geo:1.2.3,4")).toBeNull();
+  expect(parseLink("geo:999,999?q=Cafe")).toEqual({ query: "Cafe", zoom: undefined });
+  expect(parseLink("https://www.google.com/maps/place/%E0%A4%A/@48.1,11.5,17z")).toBeNull();
+});

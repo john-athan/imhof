@@ -34,8 +34,9 @@ class MainActivity : Activity(), SensorEventListener {
     private lateinit var web: WebView
     private lateinit var locator: Locator
     private lateinit var voice: Voice
-    private var link = ""
+    @Volatile private var link = "" // read on a WebView thread by Bridge.intent
     private var guiding = false
+    private var headingOn = false
     private var lastHeading = 0L
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -68,9 +69,9 @@ class MainActivity : Activity(), SensorEventListener {
     }
 
     override fun onNewIntent(i: Intent) { super.onNewIntent(i); take(i) }
-    override fun onDestroy() { locator.stop(); voice.hush(); GuideService.stop(this); web.destroy(); super.onDestroy() }
-    override fun onStop() { super.onStop(); if (!guiding) locator.stop() }
-    override fun onStart() { super.onStart(); if (wanted) locator.start() }
+    override fun onDestroy() { locator.stop(); compass(false); voice.hush(); GuideService.stop(this); web.destroy(); super.onDestroy() }
+    override fun onStop() { super.onStop(); if (!guiding) { locator.stop(); compass(false) } }
+    override fun onStart() { super.onStart(); if (wanted) locator.start(); if (headingOn) compass(true) }
     private var wanted = false
 
     private fun take(i: Intent?) {
@@ -84,6 +85,12 @@ class MainActivity : Activity(), SensorEventListener {
     }
     /** The page may not be there yet: then it asks for the link itself (Bridge.intent). */
     private fun hand(uri: String) { link = uri; js("if(window.imhof&&window.__map){ImhofShell.intent();imhof.link(${JSONObject.quote(uri)})}") }
+
+    /** The sensor listener is the activity itself, so it must be gone before the activity is. */
+    private fun compass(on: Boolean) {
+        val sm = getSystemService(SensorManager::class.java); sm.unregisterListener(this)
+        if (on) sm.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)?.let { sm.registerListener(this, it, SensorManager.SENSOR_DELAY_UI) }
+    }
 
     private fun js(code: String) = web.evaluateJavascript(code, null)
 
@@ -135,7 +142,7 @@ class MainActivity : Activity(), SensorEventListener {
     private inner class Chooser : WebChromeClient() {
         override fun onShowFileChooser(v: WebView, done: ValueCallback<Array<Uri>>, p: FileChooserParams): Boolean {
             chosen?.onReceiveValue(null); chosen = done
-            return runCatching { startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), 3) }.onFailure { chosen = null }.isSuccess
+            return runCatching { startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), 3) }.onFailure { chosen = null; done.onReceiveValue(null) }.isSuccess
         }
     }
     @Deprecated("the platform's own way without androidx")
@@ -175,8 +182,7 @@ class MainActivity : Activity(), SensorEventListener {
         /** Height of the bars in the page's pixels, "top,bottom", for the first layout. */
         @JavascriptInterface fun bars(): String = bars
         @JavascriptInterface fun heading(on: Boolean) = runOnUiThread {
-            val sm = getSystemService(SensorManager::class.java); sm.unregisterListener(this@MainActivity)
-            if (on) sm.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)?.let { sm.registerListener(this@MainActivity, it, SensorManager.SENSOR_DELAY_UI) }
+            headingOn = on; compass(on)
         }
     }
 

@@ -21,17 +21,20 @@ class GuideService : Service() {
     @SuppressLint("WakelockTimeout") // released when guiding ends; a drive has no upper limit
     override fun onStartCommand(i: Intent?, flags: Int, id: Int): Int {
         val text = i?.getStringExtra("text") ?: run { stopSelf(); return START_NOT_STICKY }
+        active = true
         startForeground(1, note(this, text), ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION)
         if (lock == null) lock = getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "imhof:guide").apply { acquire() }
         return START_NOT_STICKY
     }
 
-    override fun onDestroy() { lock?.release(); lock = null; super.onDestroy() }
+    override fun onDestroy() { active = false; lock?.release(); lock = null; super.onDestroy() }
 
     // swiped away from the recent apps: the page is gone, so there is nothing left to guide
     override fun onTaskRemoved(i: Intent?) { stopSelf() }
 
     companion object {
+        /** The notification belongs to the service: updating it after the service is gone, or when it never started, would leave one nothing removes. */
+        @Volatile private var active = false
         private const val CH = "guide"
         private fun note(c: Context, text: String): Notification {
             c.getSystemService(NotificationManager::class.java).createNotificationChannel(NotificationChannel(CH, "Navigation", NotificationManager.IMPORTANCE_LOW))
@@ -40,7 +43,7 @@ class GuideService : Service() {
                 .setCategory(Notification.CATEGORY_NAVIGATION).setVisibility(Notification.VISIBILITY_PUBLIC).setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE).build()
         }
         fun start(c: Context, text: String) { c.startForegroundService(Intent(c, GuideService::class.java).putExtra("text", text)) }
-        fun update(c: Context, text: String) { c.getSystemService(NotificationManager::class.java).notify(1, note(c, text)) }
+        fun update(c: Context, text: String) { if (!active) return; c.getSystemService(NotificationManager::class.java).notify(1, note(c, text)) }
         fun stop(c: Context) { c.stopService(Intent(c, GuideService::class.java)) }
     }
 }

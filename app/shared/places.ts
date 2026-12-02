@@ -66,7 +66,7 @@ export async function details(osm: string, f: F = fetch): Promise<{ place?: { na
 }
 export async function story(wikidata?: string, wikipedia?: string, f: F = fetch): Promise<Pick<Details, "text" | "image" | "wiki" | "imageCredit">> {
   const out: Pick<Details, "text" | "image" | "wiki" | "imageCredit"> = {}; let title = wikipedia?.startsWith("de:") ? wikipedia.slice(3) : undefined;
-  if (wikidata) {
+  if (wikidata && /^Q\d+$/.test(wikidata)) { // the id comes from an OSM tag that anyone can edit, and goes into a URL
     try {
       const e = (await (await f(`${SRC.wikidata}?origin=*&action=wbgetentities&ids=${wikidata}&props=claims|sitelinks&sitefilter=dewiki&format=json`)).json()).entities?.[wikidata];
       const file = e?.claims?.P18?.[0]?.mainsnak?.datavalue?.value; if (file) { out.image = `${SRC.commonsFile}${encodeURIComponent(file)}?width=900`; out.imageCredit = `https://commons.wikimedia.org/wiki/File:${encodeURIComponent(file.replaceAll(" ", "_"))}`; }

@@ -31,14 +31,13 @@ const server = Bun.serve({ port: PORT, hostname: "127.0.0.1", maxRequestBodySize
 } });
 const pp = createRequire(join(homedir(), "sideprojects/laser-bench/"))("puppeteer-core");
 const b = await pp.launch({ executablePath: process.env.CHROME, headless: true, protocolTimeout: 3_600_000, args: ["--mute-audio", "--use-angle=metal", "--enable-unsafe-webgpu", "--enable-features=WebGPU"] });
-const p = await b.newPage(); await p.goto(origin + "/");
-const r = await p.evaluate((todo: [string, string][], origin: string) => new Promise<string>(ok => {
+let r: string; try { const p = await b.newPage(); await p.goto(origin + "/");
+r = await p.evaluate((todo: [string, string][], origin: string) => new Promise<string>(ok => {
   const w = new Worker("/worker.js", { type: "module" }); let left = todo.length; const errs: string[] = [];
   w.onmessage = async ({ data }) => {
     if (data.type === "audio") { await fetch(`/clip?n=${data.id}&r=${data.rate}&f=${data.check.flatness}`, { method: "POST", body: data.samples.buffer }); if (--left === 0) ok(errs.join("; ") || "fine"); }
     if (data.type === "error") { errs.push(`${data.id ?? "load"}: ${data.message}`); if (!data.id) ok(errs.join("; ")); else if (--left === 0) ok(errs.join("; ")); }
   };
   w.postMessage({ type: "load", base: origin + "/voice/v2/" }); for (const [id, text] of todo) w.postMessage({ type: "say", id, text, voice: "af_heart" });
-}), todo, origin);
-await b.close(); server.stop(true);
+}), todo, origin); } finally { await b.close(); server.stop(true); } // a failed page must not leave Chrome and the port behind
 console.log(r, done, "recorded", bad.length ? bad : ""); process.exit(bad.length ? 1 : 0);
