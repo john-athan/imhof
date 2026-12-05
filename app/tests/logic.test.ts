@@ -54,19 +54,19 @@ test("photon features become places", () => {
 });
 test("polylines and snapping", () => {
   expect(decode("_p~iF~ps|U_ulLnnqC", 5)[1]).toEqual([-120.95, 40.7]);
-  const line: Pt[] = [[11.5, 48.1], [11.51, 48.1], [11.51, 48.11]], len = lengths(line), s = snap(line, len, [11.505, 48.1002]);
-  expect(s.off).toBeCloseTo(22.2, 0); expect(s.along).toBeCloseTo(dist([11.5, 48.1], [11.505, 48.1]), 0);
+  const line: Pt[] = [[14.1, 46.4], [14.11, 46.4], [14.11, 46.41]], len = lengths(line), s = snap(line, len, [14.105, 46.4002]);
+  expect(s.off).toBeCloseTo(22.2, 0); expect(s.along).toBeCloseTo(dist([14.1, 46.4], [14.105, 46.4]), 0);
 });
 function route(): Route {
-  const line: Pt[] = [[11.5, 48.1], [11.51, 48.1], [11.51, 48.11]], len = lengths(line);
+  const line: Pt[] = [[14.1, 46.4], [14.11, 46.4], [14.11, 46.41]], len = lengths(line);
   return { mode: "auto", time: 180, length: len[2], line, len, ferry: false, toll: false, motorway: false, steps: [
     { type: 1, text: "Los", voice: "Nach Osten fahren.", at: 0, length: len[1], time: 70 }, { type: 15, text: "Links abbiegen", voice: "Links abbiegen.", alert: "Links abbiegen.", at: 1, length: len[2] - len[1], time: 110 }, { type: 4, text: "Ziel", voice: "Du bist da.", at: 2, length: 0, time: 0 }] };
 }
 test("a drive: announced early, at the turn, at the end, each once", () => {
   const g = new Guide(route()), said: string[] = []; let p: any;
   const go = (at: Pt) => { p = g.update({ at, acc: 5, speed: 12, heading: null, time: 0 }); said.push(...p.say); };
-  for (let i = 0; i <= 100; i += 2) go([11.5 + i / 10000, 48.1]);
-  for (let i = 0; i <= 100; i += 1) go([11.51, 48.1 + i / 10000]);
+  for (let i = 0; i <= 100; i += 2) go([14.1 + i / 10000, 46.4]);
+  for (let i = 0; i <= 100; i += 1) go([14.11, 46.4 + i / 10000]);
   expect(said[0]).toMatch(/^in-\d+-left$/); expect(said.filter(s => s === "now-left").length).toBe(1);
   expect(said.filter(s => /^in-\d+-left$/.test(s)).length).toBe(1); expect(said.filter(s => /^in-\d+-end$/.test(s)).length).toBe(1);
   expect(said.filter(s => s === "arrive").length).toBe(1); for (const s of said) expect(clips()[s]).toBeString();
@@ -74,7 +74,7 @@ test("a drive: announced early, at the turn, at the end, each once", () => {
 });
 test("leaving the route is noticed on the third fix, not the first", () => {
   const g = new Guide(route()), f = (at: Pt) => g.update({ at, acc: 5, speed: 10, heading: 180, time: 0 });
-  f([11.502, 48.1]); expect(f([11.503, 48.099]).off).toBe(false); f([11.503, 48.098]); expect(f([11.503, 48.097]).off).toBe(true);
+  f([14.102, 46.4]); expect(f([14.103, 46.399]).off).toBe(false); f([14.103, 46.398]); expect(f([14.103, 46.397]).off).toBe(true);
 });
 test("climb ignores noise", () => { expect(climb([[0, 500], [10, 502], [20, 500], [30, 550], [40, 520]])).toEqual({ up: 50, down: 30 }); });
 test("contours: a cone gives closed rings, and the tile is written", () => {
@@ -89,7 +89,7 @@ test("shadows fall away from the sun, longer when it is low", () => {
   expect(sweep([[0, 0], [1, 0], [1, 1], [0, 1], [0, 0]], 0, 2).length).toBe(3);
 });
 test("saved areas: whole pyramid, build date ignored", () => {
-  const t = areaTiles([11.4, 48.0, 11.7, 48.2], "https://x/planet/20261122_pt/{z}/{x}/{y}.pbf", "https://d/{z}/{x}/{y}.webp");
+  const t = areaTiles([13.95, 46.3, 14.25, 46.5], "https://x/planet/20261122_pt/{z}/{x}/{y}.pbf", "https://d/{z}/{x}/{y}.webp");
   expect(t.filter(u => u.includes("/14/")).length).toBeGreaterThan(150); expect(t[0]).toContain("/0/0/0.pbf");
   expect(keyOf("https://x/planet/20261122_pt/1/0/0.pbf")).toBe("https://x/planet/-/1/0/0.pbf");
 });
@@ -110,7 +110,7 @@ test("a route knows where each leg ends", () => {
 });
 test("setting off far from a turn is silent; close to one, the turn is all that is said", () => {
   const f = (at: Pt) => new Guide(route()).update({ at, acc: 5, speed: 3, heading: 90, time: 0 }).say;
-  expect(f([11.5, 48.1])).toEqual([]); expect(f([11.5098, 48.1])).toEqual(["now-left"]);
+  expect(f([14.1, 46.4])).toEqual([]); expect(f([14.1098, 46.4])).toEqual(["now-left"]);
 });
 test("a detour asks once, says when it failed, tries again later, and ends when back on the line", async () => {
   let asked = 0, fail = true, done: string[] = []; const d = new Detour(async () => { asked++; if (fail) throw new Error("offline"); return "new"; }, r => done.push(r));
