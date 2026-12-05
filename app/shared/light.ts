@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 // The four lights. Noon is mixed by hand; morning and evening are the same landscape seen through another air, as
 // Imhof did it: the lit side warms, the shadow goes violet, the distance takes the colour of the sky. Night is its own.
 import type { Light } from "./sun";
@@ -61,4 +62,4 @@ const nacht: Palette = {
 };
 
 export const PALETTES: Record<Light, Palette> = { morgen, mittag, abend, nacht };
-export const LIGHT_NAMES: Record<Light, string> = { morgen: "Morgen", mittag: "Mittag", abend: "Abend", nacht: "Nacht" };
+export const lightName = (l: Light): string => t("light." + l);

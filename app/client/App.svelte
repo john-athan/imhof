@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from "../shared/i18n";
   import { onMount } from "svelte";
   import Icon from "./components/Icon.svelte"; import Sheet from "./components/Sheet.svelte"; import Search from "./components/Search.svelte"; import Home from "./components/Home.svelte"; import Row from "./components/Row.svelte"; import PlaceCard from "./components/PlaceCard.svelte"; import RoutePanel from "./components/RoutePanel.svelte"; import Steps from "./components/Steps.svelte"; import Guide from "./components/Guide.svelte"; import Layers from "./components/Layers.svelte"; import Areas from "./components/Areas.svelte";
   import { s, go, home, toggleSaved } from "./lib/state.svelte"; import * as A from "./lib/actions"; import * as C from "./map/controller"; import * as N from "./lib/native"; import { getRegion } from "./lib/routing";
@@ -20,25 +21,25 @@
   $effect(() => { const l = A.look(); if (ready) C.setLook(l); });
   $effect(() => { const u = PALETTES[s.light].ui, p = PALETTES[s.light], r = document.documentElement.style; for (const [k, v] of Object.entries(u)) r.setProperty("--" + k, v); r.setProperty("--space1", p.space[0]); r.setProperty("--space2", p.space[1]); r.setProperty("--fog", p.fog); r.colorScheme = s.light === "nacht" ? "dark" : "light"; document.querySelector('meta[name="theme-color"]')?.setAttribute("content", p.horizon); N.statusLight(s.light === "nacht" || s.base === "luftbild"); });
   const flying = $derived(s.view === "guide");
-  const title = $derived({ route: "Route", steps: "Wegbeschreibung", layers: "Ansicht", saved: "Gemerkt", areas: "Offline-Karten", about: "Woher die Daten kommen" }[s.view as string] ?? "");
+  const title = $derived(({ route: t("title.route"), steps: t("title.steps"), layers: t("title.layers"), saved: t("title.saved"), areas: t("title.areas"), about: t("dataFrom") } as Record<string, string>)[s.view as string] ?? "");
   const searching = $derived(s.editing !== null || s.view === "home" || s.view === "results");
 </script>
 
 <main bind:this={el} class="map"></main>
 {#if flying}<Guide />{:else}
   <div class="stack" class:wide={s.wide}>
-    {#if !s.online}<span class="off">Kein Netz</span>{/if}
-    <button aria-label="Ansicht" class:on={s.view === "layers"} onclick={() => (s.view === "layers" ? home() : go("layers", "half"))}><Icon name="layers" /></button>
-    <button aria-label="Neigen" onclick={C.tilt}><Icon name="mountain" /></button>
-    {#if Math.abs(s.bearing) > 1 || s.pitch > 3}<button aria-label="Nach Norden" onclick={C.north}><svg width="26" height="26" viewBox="0 0 26 26" style:transform={`rotate(${-s.bearing}deg) rotateX(${Math.min(55, s.pitch)}deg)`} aria-hidden="true"><path d="M13 2 17 13H9Z" fill="#d23b2f" /><path d="M13 24 9 13h8Z" fill="currentColor" opacity=".45" /></svg></button>{/if}
+    {#if !s.online}<span class="off">{t("offline")}</span>{/if}
+    <button aria-label={t("layers")} class:on={s.view === "layers"} onclick={() => (s.view === "layers" ? home() : go("layers", "half"))}><Icon name="layers" /></button>
+    <button aria-label={t("tilt")} onclick={C.tilt}><Icon name="mountain" /></button>
+    {#if Math.abs(s.bearing) > 1 || s.pitch > 3}<button aria-label={t("north")} onclick={C.north}><svg width="26" height="26" viewBox="0 0 26 26" style:transform={`rotate(${-s.bearing}deg) rotateX(${Math.min(55, s.pitch)}deg)`} aria-hidden="true"><path d="M13 2 17 13H9Z" fill="#d23b2f" /><path d="M13 24 9 13h8Z" fill="currentColor" opacity=".45" /></svg></button>{/if}
   </div>
-  <button class="me" class:on={s.follow === "place"} class:wide={s.wide} class:hide={!s.wide && s.detent === "full"} aria-label="Mein Standort" onclick={A.locate}><Icon name={s.heading !== null ? "go" : "locate"} size={24} /></button>
-  {#if s.view === "results" && s.category && s.dirty}<button class="again" onclick={() => A.browse(s.category!, true)}>Hier suchen</button>{/if}
+  <button class="me" class:on={s.follow === "place"} class:wide={s.wide} class:hide={!s.wide && s.detent === "full"} aria-label={t("me")} onclick={A.locate}><Icon name={s.heading !== null ? "go" : "locate"} size={24} /></button>
+  {#if s.view === "results" && s.category && s.dirty}<button class="again" onclick={() => A.browse(s.category!, true)}>{t("searchHere")}</button>{/if}
 
   <Sheet peek={s.view === "home" ? 136 : s.view === "place" ? 150 : 96}>
     {#snippet head()}
       {#if searching}<Search />
-      {:else}<div class="title">{#if s.view === "place" && s.place}<div><h1>{s.place.name}</h1><p>{[s.place.kind, A.away(s.place) && `${A.away(s.place)} entfernt`].filter(Boolean).join(", ")}</p></div>{:else}<div><h1>{title}</h1></div>{/if}<button class="x" aria-label="Schließen" onclick={() => A.back()}><Icon name="close" size={21} /></button></div>{/if}
+      {:else}<div class="title">{#if s.view === "place" && s.place}<div><h1>{s.place.name}</h1><p>{[s.place.kind, A.away(s.place) && t("away", { d: A.away(s.place) })].filter(Boolean).join(", ")}</p></div>{:else}<div><h1>{title}</h1></div>{/if}<button class="x" aria-label={t("close")} onclick={() => A.back()}><Icon name="close" size={21} /></button></div>{/if}
     {/snippet}
     {#if s.editing !== null || s.view === "home" || (s.view === "results" && s.typing)}<Home />
     {:else if s.view === "results"}{#each s.found as p (p.id)}<Row {p} onpick={() => A.open(p)} />{/each}{#if s.searchError}<p class="note">{s.searchError}</p>{/if}
@@ -47,8 +48,8 @@
     {:else if s.view === "steps"}<Steps />
     {:else if s.view === "layers"}<Layers />
     {:else if s.view === "areas"}<Areas />
-    {:else if s.view === "saved"}{#each s.saved as p (p.id)}<Row {p} icon="star" onpick={() => A.open(p)} />{/each}{#if !s.saved.length}<p class="note">Noch nichts gemerkt. Öffne einen Ort und tippe auf den Stern.</p>{/if}
-    {:else if s.view === "about"}<p class="note">Imhof hat keinen eigenen Server und keine Konten. Was du suchst, geht direkt an die offenen Dienste hier. Auch Start und Ziel einer Route gehen an den Routenserver, solange Netz da ist. Gemerktes bleibt auf diesem Gerät.</p><dl>{#each CREDITS as c}<dt>{c.what}</dt><dd><button onclick={() => N.openUrl(c.url)}>{c.who}</button></dd>{/each}</dl>{/if}
+    {:else if s.view === "saved"}{#each s.saved as p (p.id)}<Row {p} icon="star" onpick={() => A.open(p)} />{/each}{#if !s.saved.length}<p class="note">{t("savedNone")}</p>{/if}
+    {:else if s.view === "about"}<p class="note">{t("aboutNote")}</p><dl>{#each CREDITS as c}<dt>{t("credit." + c.id)}</dt><dd><button onclick={() => N.openUrl(c.url)}>{t("who." + c.id)}</button></dd>{/each}</dl>{/if}
   </Sheet>
 {/if}
 <button class="credit" class:flying class:wide={s.wide} disabled={flying} onclick={() => go("about", "half")}>© OpenStreetMap</button>

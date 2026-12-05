@@ -1,0 +1,81 @@
+# ────────────────────────────────────────────────────────────────────────────
+# F-Droid metadata for Imhof: DRAFT
+#
+# This file belongs in the fdroiddata repository, not in this app repo. It is a
+# draft that has NOT been submitted yet. Before it is:
+#   1. the repo is public and 0.4 is tagged (v0.4) and released, through oss release;
+#   2. commit below is that tag's commit hash;
+#   3. AllowedAPKSigningKeys is the SHA-256 fingerprint of the release key
+#      (keytool -list -v on the keystore, or apksigner verify --print-certs on
+#      imhof-0.4.apk, lower case, no colons).
+#
+# Why anti-features are empty. NonFreeNet is for network services that are
+# proprietary. Every service Imhof talks to is free or open: OpenFreeMap, Mapterhorn,
+# Photon, Nominatim, Valhalla at FOSSGIS, Transitous and Wikimedia, all
+# OpenStreetMap or open data based, none needing an account or a key. That the
+# search text and map area reach those hosts is a privacy point, spelled out in
+# the README and the store description, not an anti-feature. No Tracking: there
+# is none. NonFreeAssets: the fonts are OFL, the icons CC0, the voice is our own
+# output. The EOX Sentinel-2 satellite layer is the 2017 edition, CC BY 4.0
+# (the 2018 and later editions are CC BY-NC-SA and are deliberately not used).
+#
+# How F-Droid builds the web app. The APK embeds the Svelte web app, which Bun
+# builds from source into app/dist, and Gradle copies that folder
+# (android/app/build.gradle.kts, task web). So the build server needs Bun
+# before Gradle runs:
+#   sudo      installs the Bun release pinned in app/.bun-version from its
+#             GitHub release and checks the zip against the sha256 below
+#   prebuild  runs in the subdir (android), hence ../app: installs the npm
+#             packages from the frozen lockfile (bun.lock holds a sha512 for
+#             each) and builds app/dist
+#   scandelete drops app/node_modules before the source scan, the build output is
+#             in dist and node_modules is not part of the APK
+# Bun version 1.4.5, bun-linux-x64.zip sha256
+#   94559b3b528995a49452f9f2404cec74f2efd7d06e0a000a8cd214b02c3666eb
+# When app/.bun-version moves, version, URL and checksum move together.
+#
+# Signing. Like Nonius: upstream signing. F-Droid rebuilds the tagged source and
+# compares it with the APK attached to the GitHub release, then ships the
+# upstream signature (see .github/workflows/release.yml). Needs upstream_signing
+# set to true for this project in oss-kit's fleet.json.
+# ────────────────────────────────────────────────────────────────────────────
+
+Categories:
+  - Navigation
+License: MIT
+AuthorName: Jonathan Kaleve
+AuthorWebSite: https://kaleve.dev
+SourceCode: https://github.com/john-athan/imhof
+IssueTracker: https://github.com/john-athan/imhof/issues
+Changelog: https://github.com/john-athan/imhof/releases
+
+AutoName: Imhof
+
+RepoType: git
+Repo: https://github.com/john-athan/imhof
+Binaries: https://github.com/john-athan/imhof/releases/download/v%v/imhof-%v.apk
+
+Builds:
+  - versionName: '0.4'
+    versionCode: 4
+    commit: PLACEHOLDER_COMMIT_AFTER_RELEASE
+    subdir: android
+    sudo:
+      - apt-get update
+      - apt-get install -y unzip
+      - curl -fsSL -o /tmp/bun.zip https://github.com/oven-sh/bun/releases/download/bun-v1.4.5/bun-linux-x64.zip
+      - echo '94559b3b528995a49452f9f2404cec74f2efd7d06e0a000a8cd214b02c3666eb  /tmp/bun.zip' | sha256sum -c -
+      - unzip -q /tmp/bun.zip -d /opt
+      - ln -sf /opt/bun-linux-x64/bun /usr/local/bin/bun
+    gradle:
+      - yes
+    prebuild: cd ../app && bun install --frozen-lockfile && bun run build.ts
+    scandelete:
+      - app/node_modules
+
+AllowedAPKSigningKeys: PLACEHOLDER_SHA256_OF_RELEASE_KEY
+
+AutoUpdateMode: Version
+UpdateCheckMode: Tags
+CurrentVersion: '0.4'
+CurrentVersionCode: 4

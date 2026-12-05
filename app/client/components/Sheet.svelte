@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from "../../shared/i18n";
   // The sheet over the map. On a phone it has three stops and follows the finger; on a wide window it is a fixed column.
   import { s } from "../lib/state.svelte";
   import * as C from "../map/controller";
@@ -15,7 +16,7 @@
 </script>
 <svelte:window onresize={() => { h = innerHeight; st = px("--st"); sb = px("--sb"); }} />
 <section class="sheet" class:wide={s.wide} class:drag={dragY !== null} style:height={s.wide ? "" : `${full}px`} style:transform={s.wide ? "" : `translateY(${y}px)`}>
-  <div class="head" role="presentation" onpointerdown={down}><button class="grip" aria-label={s.detent === "full" ? "Verkleinern" : "Vergrößern"} onclick={() => { if (!moved) s.detent = s.detent === "peek" ? "half" : s.detent === "half" ? "full" : "peek"; }}></button>{@render head()}</div>
+  <div class="head" role="presentation" onpointerdown={down}><button class="grip" aria-label={s.detent === "full" ? t("shrink") : t("grow")} onclick={() => { if (!moved) s.detent = s.detent === "peek" ? "half" : s.detent === "half" ? "full" : "peek"; }}></button>{@render head()}</div>
   <div class="body" class:lock={!s.wide && s.detent !== "full"} bind:this={body} ontouchstart={tstart} ontouchmove={tmove} role="presentation" style:padding-bottom={s.wide ? "" : `${Math.max(24, y + 24)}px`}>{@render children()}</div>
 </section>
 <style>

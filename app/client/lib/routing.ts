@@ -2,11 +2,12 @@
 // (unless that is switched off).
 import { drive, type Avoid, type Mode, type Route } from "../../shared/routes";
 import type { Pt } from "../../shared/geo";
+import { t } from "../../shared/i18n";
 declare const __ROUTER_WORKER__: string;
 export type RegionInfo = { name: string; built: string; box: [number, number, number, number]; bytes: number };
 let worker: Worker | null = null, n = 0; const open = new Map<number, { ok: (v: any) => void; no: (e: any) => void; step?: (n: number) => void }>();
 function ask(m: any, step?: (n: number) => void): Promise<any> {
-  if (!worker) { worker = new Worker(__ROUTER_WORKER__, { type: "module" }); worker.onmessage = ({ data }) => { const w = open.get(data.id); if (!w) return; if (data.progress !== undefined) return w.step?.(data.progress); open.delete(data.id); data.error ? w.no(Object.assign(new Error(data.error), { noWay: data.noWay })) : w.ok(data.ok); }; worker.onerror = () => { open.forEach(w => w.no(new Error("Der Router ist abgestürzt."))); open.clear(); worker?.terminate(); worker = null; }; }
+  if (!worker) { worker = new Worker(__ROUTER_WORKER__, { type: "module" }); worker.onmessage = ({ data }) => { const w = open.get(data.id); if (!w) return; if (data.progress !== undefined) return w.step?.(data.progress); open.delete(data.id); data.error ? w.no(Object.assign(new Error(data.error), { noWay: data.noWay })) : w.ok(data.ok); }; worker.onerror = () => { open.forEach(w => w.no(new Error(t("routerCrashed")))); open.clear(); worker?.terminate(); worker = null; }; }
   return new Promise((ok, no) => { const id = ++n; open.set(id, { ok, no, step }); worker!.postMessage({ id, ...m }); });
 }
 let region: RegionInfo | null | undefined;
@@ -22,8 +23,8 @@ export async function roads(points: Pt[], mode: Exclude<Mode, "transit">, avoid:
   if (server && navigator.onLine) {
     const slow = AbortSignal.timeout(mine ? 7000 : 25000);
     try { return { routes: await drive(points, mode, avoid, heading, signal ? AbortSignal.any([signal, slow]) : slow), own: false }; }
-    catch (e: any) { signal?.throwIfAborted(); why = e.name === "TimeoutError" || e.name === "AbortError" || e.name === "TypeError" ? new Error("Der Routenserver antwortet gerade nicht.") : e; }
+    catch (e: any) { signal?.throwIfAborted(); why = e.name === "TimeoutError" || e.name === "AbortError" || e.name === "TypeError" ? new Error(t("routeServerDown")) : e; }
   }
   if (mine) try { const r = await ask({ kind: "route", points: points.map(p => [p[0], p[1]]), mode, avoid: { ...avoid }, heading, alternatives }); signal?.throwIfAborted(); return { routes: r.routes, own: true }; } catch (e: any) { signal?.throwIfAborted(); throw why ?? e; }
-  throw why ?? new Error(!g ? (navigator.onLine ? "Der Routenserver ist ausgeschaltet, und es ist keine Region gespeichert." : "Ohne Netz und ohne gespeicherte Region lässt sich keine Route berechnen.") : `Das liegt außerhalb der gespeicherten Region (${g.name}).`);
+  throw why ?? new Error(!g ? (navigator.onLine ? t("routeServerOff") : t("noNetNoRegion")) : t("outsideRegion", { name: g.name }));
 }

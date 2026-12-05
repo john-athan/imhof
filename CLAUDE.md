@@ -12,3 +12,4 @@
 - The router is `app/shared/router/` (no DOM). A change to its costs or turns gets a run of `tools/graph/referee.ts`; the
   answers are kept in `router-data/referee.json`, so only changed routes ask the server. Never ask it faster than that.
 - A change to `format.ts` or `tags.ts` makes every region file stale: new `MAGIC`, new build.
+- **Words live in `app/shared/i18n.ts`** (English default, German when the system language is German, `t(key, {blank})`). No German or English literal in a component. Both columns need the same `{blanks}`; a test checks it. The voice is English only: Kokoro has no German voice. User agent is built in `MainActivity.userAgent`: app name, version and the project URL, never a person.

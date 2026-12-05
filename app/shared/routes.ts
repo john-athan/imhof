@@ -1,5 +1,6 @@
 import { SRC } from "./sources";
 import { decode, lengths, type Pt } from "./geo";
+import { t } from "./i18n";
 
 export type Mode = "auto" | "bicycle" | "pedestrian" | "transit";
 export type Step = { type: number; text: string; voice?: string; alert?: string; after?: string; at: number; length: number; time: number; streets?: string[]; exit?: number; ramp?: string };
@@ -24,8 +25,8 @@ export function fromValhalla(trip: any, mode: Mode): Route {
 }
 /** Why the server gave no route, in words that say what to do about it. */
 export function refusal(j: any, mode: Mode): string {
-  if (j?.error_code === 154) { const km = Math.round(Number(/(\d+) meters/.exec(j.error ?? "")?.[1] ?? 0) / 1000), what = mode === "bicycle" ? "Radrouten" : mode === "pedestrian" ? "Fußwege" : "Autorouten"; return km ? `Der Server rechnet ${what} nur bis ${km} km Luftlinie.` : `Für ${what} dieser Länge ist der Server nicht eingerichtet.`; }
-  return j?.error_code === 442 || j?.error_code === 171 ? "Dorthin führt kein Weg." : "Der Routenserver antwortet gerade nicht.";
+  if (j?.error_code === 154) { const km = Math.round(Number(/(\d+) meters/.exec(j.error ?? "")?.[1] ?? 0) / 1000), what = t(mode === "bicycle" ? "limitBicycle" : mode === "pedestrian" ? "limitFoot" : "limitCar"); return km ? t("serverLimit", { what, km }) : t("serverLimitUnknown", { what }); }
+  return j?.error_code === 442 || j?.error_code === 171 ? t("noWay") : t("routeServerDown");
 }
 export async function drive(points: Pt[], mode: Exclude<Mode, "transit">, avoid: Avoid = {}, heading?: number, signal?: AbortSignal, f: F = fetch): Promise<Route[]> {
   const co = mode === "auto" ? { auto: { use_highways: avoid.motorway ? 0 : 1, use_tolls: avoid.toll ? 0 : .5, use_ferry: avoid.ferry ? 0 : .5 } } : mode === "bicycle" ? { bicycle: { bicycle_type: "Hybrid", use_roads: .25, use_hills: .4, use_ferry: avoid.ferry ? 0 : .5 } } : { pedestrian: { use_ferry: avoid.ferry ? 0 : .5, max_hiking_difficulty: 4 } };
@@ -41,13 +42,13 @@ export function climb(h: [number, number][]): { up: number; down: number } {
   return { up: Math.round(up), down: Math.round(down) };
 }
 
-const MODES: Record<string, string> = { WALK: "Fußweg", SUBURBAN: "S-Bahn", SUBWAY: "U-Bahn", METRO: "U-Bahn", TRAM: "Tram", BUS: "Bus", COACH: "Fernbus", REGIONAL_RAIL: "Regionalzug", REGIONAL_FAST_RAIL: "Regionalzug", LONG_DISTANCE: "Fernzug", HIGHSPEED_RAIL: "Fernzug", NIGHT_RAIL: "Nachtzug", RAIL: "Zug", FERRY: "Fähre", FUNICULAR: "Standseilbahn", AERIAL_LIFT: "Seilbahn", AIRPLANE: "Flug", CABLE_CAR: "Seilbahn" };
-export const modeName = (m: string) => MODES[m] ?? "Fahrt";
+const MODES: Record<string, string> = { WALK: "WALK", SUBURBAN: "SUBURBAN", SUBWAY: "SUBWAY", METRO: "SUBWAY", TRAM: "TRAM", BUS: "BUS", COACH: "COACH", REGIONAL_RAIL: "REGIONAL", REGIONAL_FAST_RAIL: "REGIONAL", LONG_DISTANCE: "LONG", HIGHSPEED_RAIL: "LONG", NIGHT_RAIL: "NIGHT", RAIL: "RAIL", FERRY: "FERRY", FUNICULAR: "FUNICULAR", AERIAL_LIFT: "AERIAL", CABLE_CAR: "AERIAL", AIRPLANE: "AIRPLANE" };
+export const modeName = (m: string) => t("tm." + (MODES[m] ?? "other"));
 export const modeColor = (m: string): string => ({ SUBURBAN: "#2f7d46", SUBWAY: "#1f5fa8", METRO: "#1f5fa8", TRAM: "#c23b32", BUS: "#1f6b74", COACH: "#1f6b74", FERRY: "#2a6c9c" } as Record<string, string>)[m] ?? "#5b5f6b";
 const T = (s?: string) => (s ? new Date(s).getTime() : 0);
 export function fromItinerary(i: any): Route {
   const legs: Leg[] = i.legs.map((l: any): Leg => ({
-    mode: l.mode, from: l.from.name === "START" ? "Start" : l.from.name, to: l.to.name === "END" ? "Ziel" : l.to.name, fromId: l.from.stopId, toId: l.to.stopId, start: T(l.startTime), end: T(l.endTime), plannedStart: T(l.scheduledStartTime ?? l.startTime), plannedEnd: T(l.scheduledEndTime ?? l.endTime), live: !!l.realTime, cancelled: !!l.cancelled,
+    mode: l.mode, from: l.from.name === "START" ? t("tmStart") : l.from.name, to: l.to.name === "END" ? t("destination") : l.to.name, fromId: l.from.stopId, toId: l.to.stopId, start: T(l.startTime), end: T(l.endTime), plannedStart: T(l.scheduledStartTime ?? l.startTime), plannedEnd: T(l.scheduledEndTime ?? l.endTime), live: !!l.realTime, cancelled: !!l.cancelled,
     line: l.displayName ?? l.routeShortName, color: l.routeColor ? "#" + l.routeColor : undefined, textColor: l.routeTextColor ? "#" + l.routeTextColor : undefined, headsign: l.headsign, track: l.from.track, toTrack: l.to.track,
     stops: (l.intermediateStops ?? []).map((s: any) => ({ name: s.name, at: T(s.arrival ?? s.departure) })), shape: l.legGeometry?.points ? decode(l.legGeometry.points, l.legGeometry.precision ?? 7) : [[l.from.lon, l.from.lat], [l.to.lon, l.to.lat]], distance: l.distance ?? 0 }));
   const line = legs.flatMap(l => l.shape);
@@ -56,7 +57,7 @@ export function fromItinerary(i: any): Route {
 export async function transit(a: Pt, b: Pt, when?: Date, arrive = false, signal?: AbortSignal, f: F = fetch): Promise<Route[]> {
   const u = new URL(SRC.transit + "/v5/plan"); u.searchParams.set("fromPlace", `${a[1]},${a[0]}`); u.searchParams.set("toPlace", `${b[1]},${b[0]}`); u.searchParams.set("numItineraries", "6"); u.searchParams.set("maxPreTransitTime", "1500"); u.searchParams.set("maxPostTransitTime", "1500");
   if (when) u.searchParams.set("time", when.toISOString()); if (arrive) u.searchParams.set("arriveBy", "true");
-  const r = await f(u, { signal }); if (!r.ok) throw new Error("Die Fahrplanauskunft antwortet gerade nicht.");
+  const r = await f(u, { signal }); if (!r.ok) throw new Error(t("timetableDown"));
   const j = await r.json();
   return (j.itineraries as any[]).map(fromItinerary);
 }

@@ -1,5 +1,6 @@
 // The router on the phone. The region file lies in the page's private storage (OPFS) and is read piece by piece.
 import { NoWay, Region, Router, routes } from "../../shared/router";
+import { t } from "../../shared/i18n";
 
 const NAME = "region.imr"; let router: Router | null = null, handle: any = null;
 const dir = () => navigator.storage.getDirectory();
@@ -17,7 +18,7 @@ async function take(file: Blob, progress: (n: number) => void) {
   try {
     h.truncate(0); const r = file.stream().getReader(); for (;;) { const { done, value } = await r.read(); if (done) break; h.write(value, { at }); at += value.length; progress(at); } h.flush();
     new Region({ size: h.getSize(), read(p, len) { const b = new Uint8Array(len); h.read(b, { at: p }); return b; } });
-  } catch (e) { h.close(); await (await dir()).removeEntry(NAME + ".new").catch(() => {}); throw e instanceof Error && /Routendatei|Quota/i.test(e.message + e.name) ? new Error(/quota/i.test(e.name) ? "Der Speicher reicht nicht." : e.message) : new Error("Das ist keine Routendatei."); }
+  } catch (e) { h.close(); await (await dir()).removeEntry(NAME + ".new").catch(() => {}); throw e instanceof Error && /route file|Routendatei|Quota/i.test(e.message + e.name) ? new Error(/quota/i.test(e.name) ? t("storageFull") : e.message) : new Error(t("notRouteFile")); }
   h.close(); shut(); await (tmp as any).move(NAME);
 }
 self.onmessage = async ({ data }: MessageEvent) => {

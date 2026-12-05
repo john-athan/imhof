@@ -4,6 +4,7 @@ import { allowed, time, turn, type Travel } from "./cost";
 import { classOf, LINK, ROUND, signalsOf, STEP_FERRY, TOLL, type Cell } from "./format";
 import { bend, heading, metres, Router, type Found } from "./search";
 import { lengths, type Pt } from "../geo";
+import { t as say } from "../i18n";
 import type { Route, Step } from "../routes";
 
 type Piece = { cell: Cell; h: number; attr: number; pts: number[]; len: number; name: string; ref: string; dest: string; share: number };
@@ -21,14 +22,18 @@ function cut(p: number[], from: number, to: number): number[] { // shares of the
   }
   return out.length >= 4 ? out : [p[0], p[1], p[0], p[1]];
 }
-const CARDINAL = ["Norden", "Nordosten", "Osten", "Südosten", "Süden", "Südwesten", "Westen", "Nordwesten"];
-const onto = (n: string) => (n ? ` auf ${n}` : "");
-function text(type: number, p: Piece, t: Travel, exit: number | undefined, deg: number): string {
-  const n = p.name || p.ref, to = p.dest || n, d = p.dest ? ` Richtung ${p.dest}` : onto(n);
+const onto = (n: string) => (n ? say("onto", { x: n }) : "");
+/** "toward X" for a destination sign, "onto X" for a street; the German says just the name after a ramp or exit. */
+const via = (dest: string | undefined, to: string) => (dest ? `${say("toViaWord")} ${dest}` : [say("ontoWord"), to].filter(Boolean).join(" "));
+function text(type: number, p: Piece, _tr: Travel, exit: number | undefined, deg: number): string {
+  const n = p.name || p.ref, to = p.dest || n, d = p.dest ? say("toward", { x: p.dest }) : onto(n);
   switch (type) {
-    case 1: return `${n ? `${n} ` : ""}Richtung ${CARDINAL[Math.round(((deg + 360) % 360) / 45) % 8]}`; case 9: return `Leicht rechts${d}`; case 10: return `Rechts abbiegen${d}`; case 11: return `Scharf rechts${d}`; case 12: case 13: return "Wenden";
-    case 14: return `Scharf links${d}`; case 15: return `Links abbiegen${d}`; case 16: return `Leicht links${d}`; case 17: case 18: case 19: return `Auffahrt${to ? ` ${p.dest ? "Richtung " : ""}${to}` : ""} nehmen`; case 20: case 21: return `Ausfahrt${to ? ` ${p.dest ? "Richtung " : ""}${to}` : ""} nehmen`;
-    case 22: return `Geradeaus${d}`; case 23: return `Rechts halten${d}`; case 24: return `Links halten${d}`; case 25: return `Einfädeln${onto(n)}`; case 26: return exit ? `Im Kreisverkehr ${exit}. Ausfahrt${d}` : "In den Kreisverkehr"; case 28: return `Fähre${n ? ` ${n}` : ""} nehmen`; case 4: return "Ziel erreicht"; default: return n || "Weiter";
+    case 1: { const dir = say("card." + (Math.round(((deg + 360) % 360) / 45) % 8)); return n ? say("t.headNamed", { dir, n }) : say("t.head", { dir }); }
+    case 9: return say("t.slightRight", { d }); case 10: return say("t.right", { d }); case 11: return say("t.sharpRight", { d }); case 12: case 13: return say("t.uturn");
+    case 14: return say("t.sharpLeft", { d }); case 15: return say("t.left", { d }); case 16: return say("t.slightLeft", { d });
+    case 17: case 18: case 19: return to ? say("t.rampTo", { x: via(p.dest, to) }) : say("t.ramp"); case 20: case 21: return to ? say("t.exitTo", { x: via(p.dest, to) }) : say("t.exit");
+    case 22: return say("t.straight", { d }); case 23: return say("t.keepRight", { d }); case 24: return say("t.keepLeft", { d }); case 25: return say("t.merge", { d: onto(n) });
+    case 26: return exit ? say("t.round", { n: exit, d }) : say("t.roundIn"); case 28: return n ? say("t.ferryNamed", { n }) : say("t.ferry"); case 4: return say("t.arrive"); default: return n || say("t.continue");
   }
 }
 
@@ -100,9 +105,9 @@ export function assemble(r: Router, legs: Found[], t: Travel): Route {
       n.at = s.at; n.length += s.length; n.time += s.time; about[i + 1].a = about[i].a; steps.splice(i, 1); about.splice(i, 1);
       if (type) { n.type = type; n.text = text(type, p, t, undefined, about[i].b); i = Math.max(first + 1, i - 1); }
       else if ((steps[i - 1].streets?.[0] ?? "") === (n.streets?.[0] ?? "")) { steps[i - 1].length += n.length; steps[i - 1].time += n.time; steps.splice(i, 1); about.splice(i, 1); }
-      else { n.type = 8; n.text = n.streets?.[0] ? `Weiter auf ${n.streets[0]}` : "Geradeaus weiter"; }
+      else { n.type = 8; n.text = n.streets?.[0] ? say("t.continueOn", { n: n.streets[0] }) : say("t.continueStraight"); }
     }
-    about.push({ piece: ps[n - 1], a: 0, b: 0 }); steps.push({ type: 4, text: li < legs.length - 1 ? "Zwischenziel erreicht" : "Ziel erreicht", at: line.length - 1, length: 0, time: 0 }); endAt.push(line.length - 1);
+    about.push({ piece: ps[n - 1], a: 0, b: 0 }); steps.push({ type: 4, text: li < legs.length - 1 ? say("t.waypoint") : say("t.arrive"), at: line.length - 1, length: 0, time: 0 }); endAt.push(line.length - 1);
     if (li < legs.length - 1) acc = accT = 0;
   });
   if (line.length === 1) line.push([line[0][0] + 1e-6, line[0][1]]);

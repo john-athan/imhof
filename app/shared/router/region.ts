@@ -1,5 +1,6 @@
 // An open region file: finds and decodes cells, keeps the ones in use.
 import { cellKey, decodeGeo, decodeTopo, In, MAGIC, Z0, Z1, type Cell, type CellEntry, type Geo, type Head } from "./format";
+import { t } from "../i18n";
 
 export type Source = { size: number; read(at: number, len: number): Uint8Array };
 
@@ -9,7 +10,7 @@ export class Region {
   bans = new Map<number, { to: number; only: boolean; bike: boolean }[]>();
   constructor(private src: Source) {
     const f = src.read(src.size - 24, 24), v = new DataView(f.buffer, f.byteOffset, 24), td = new TextDecoder();
-    if (td.decode(f.subarray(16)) !== MAGIC) throw new Error("Das ist keine Routendatei.");
+    if (td.decode(f.subarray(16)) !== MAGIC) throw new Error(t("notRouteFile"));
     const tail = v.getFloat64(0, true), hl = v.getUint32(8, true), il = v.getUint32(12, true);
     this.head = JSON.parse(td.decode(src.read(tail, hl))); const r = new In(src.read(tail + hl, il)); let pos = 16, h = 0;
     const list = (): CellEntry[] => Array.from({ length: r.u() }, () => { const key = r.u(), vBase = r.u(), own = r.u(), half = r.u(), topoLen = r.u(), geoLen = r.u(), e = { key, vBase, own, hBase: h, half, topo: pos, topoLen, geo: pos + topoLen, geoLen }; pos += topoLen + geoLen; h += half; return e; });

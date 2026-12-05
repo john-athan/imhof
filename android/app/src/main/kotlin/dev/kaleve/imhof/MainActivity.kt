@@ -50,7 +50,7 @@ class MainActivity : Activity(), SensorEventListener {
         with(web.settings) {
             javaScriptEnabled = true; domStorageEnabled = true; allowFileAccess = false; allowContentAccess = false
             textZoom = 100
-            userAgentString = "$userAgentString Imhof/0.1"
+            userAgentString = userAgent(userAgentString, versionName())
         }
         // while guiding with the screen off the page must keep running
         web.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false)
@@ -186,7 +186,11 @@ class MainActivity : Activity(), SensorEventListener {
         }
     }
 
+    private fun versionName(): String = runCatching { packageManager.getPackageInfo(packageName, 0).versionName }.getOrNull() ?: "0"
+
     companion object {
+        /** The services this app talks to ask for a user agent that names the app and where to read about it, never a person. */
+        fun userAgent(base: String, version: String) = "$base Imhof/$version (+https://github.com/john-athan/imhof)"
         private const val HOST = "imhof.localhost"
         private const val ORIGIN = "https://$HOST/"
         fun mime(path: String) = when (path.substringAfterLast('.')) {

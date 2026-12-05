@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 // opening_hours as OpenStreetMap writes it: days, spans over midnight, several rules, off, PH, months, 24/7. A rule it
 // cannot read makes the whole answer "unknown": the raw text is then shown instead of a guess.
 export type State = { open: boolean; until: Date | null; soon: boolean };
@@ -79,9 +80,8 @@ export function stateAt(text: string, now: Date): State | null {
   }
   return { open: false, until: null, soon: false };
 }
-const DE = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"];
 export function week(text: string, now: Date): { day: string; text: string; today: boolean }[] | null {
   const rules = parse(text); if (!rules) return null;
   const f = (m: number) => `${String(Math.floor(m / 60) % 24).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
-  return Array.from({ length: 7 }, (_, k) => { const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + k), s = spansOn(rules, d); return { day: DE[(d.getDay() + 6) % 7], today: k === 0, text: !s.length ? "geschlossen" : s.map(([a, b]) => (a === 0 && b === 1440 ? "rund um die Uhr" : `${f(a)}\u2013${f(b)}`)).join(", ") }; });
+  return Array.from({ length: 7 }, (_, k) => { const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + k), s = spansOn(rules, d); return { day: t("day." + ((d.getDay() + 6) % 7)), today: k === 0, text: !s.length ? t("closedDay") : s.map(([a, b]) => (a === 0 && b === 1440 ? t("allDay") : `${f(a)}\u2013${f(b)}`)).join(", ") }; });
 }

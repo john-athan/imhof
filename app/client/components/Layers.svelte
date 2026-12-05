@@ -1,18 +1,19 @@
 <script lang="ts">
-  import Icon from "./Icon.svelte"; import { s, keep } from "../lib/state.svelte"; import * as A from "../lib/actions"; import * as C from "../map/controller"; import { LIGHTS, type Light } from "../../shared/sun"; import { LIGHT_NAMES, PALETTES } from "../../shared/light"; import type { Base } from "../map/style";
-  const BASES: [Base, string][] = [["karte", "Karte"], ["gelaende", "Gelände"], ["luftbild", "Luftbild"]];
+  import { t, locale } from "../../shared/i18n";
+  import Icon from "./Icon.svelte"; import { s, keep } from "../lib/state.svelte"; import * as A from "../lib/actions"; import * as C from "../map/controller"; import { LIGHTS, type Light } from "../../shared/sun"; import { lightName, PALETTES } from "../../shared/light"; import type { Base } from "../map/style";
+  const BASES: Base[] = ["karte", "gelaende", "luftbild"];
   const nowMin = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); };
   const pick = (l: Light | "auto") => { s.lightChoice = l; s.minute = null; keep("light", l); };
-  const sunText = $derived.by(() => { s.minute; const x = C.sunHere(A.now()); return x.altitude < 0 ? "unter dem Horizont" : `${Math.round(x.altitude)}° hoch`; });
+  const sunText = $derived.by(() => { s.minute; const x = C.sunHere(A.now()); return x.altitude < 0 ? t("belowHorizon") : t("sunHigh", { n: Math.round(x.altitude) }); });
   const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 </script>
-<div class="bases">{#each BASES as [b, n]}<button class:on={s.base === b} aria-pressed={s.base === b} onclick={() => { s.base = b; keep("base", b); }}><span class="th {b}"></span>{n}</button>{/each}</div>
-<h2>Licht</h2>
-<div class="lights"><button class:on={s.lightChoice === "auto" && s.minute === null} onclick={() => pick("auto")}><i class="auto"></i>Uhrzeit</button>{#each LIGHTS as l}<button class:on={s.lightChoice === l && s.minute === null} onclick={() => pick(l)}><i style:background={`linear-gradient(160deg,${PALETTES[l].sky},${PALETTES[l].horizon} 48%,${PALETTES[l].grass} 49%,${PALETTES[l].water})`}></i>{LIGHT_NAMES[l]}</button>{/each}</div>
-<label class="sun"><span><Icon name="sun" size={20} />Sonne um {hhmm(s.minute ?? nowMin())}</span><small>{sunText}</small><input type="range" min="0" max="1439" step="5" value={s.minute ?? nowMin()} oninput={e => { s.minute = Number(e.currentTarget.value); C.refreshShadows(); }} aria-label="Uhrzeit für Sonnenstand" /></label>
-{#if s.minute !== null}<button class="reset" onclick={() => { s.minute = null; C.refreshShadows(); }}>Zurück zu jetzt</button>{/if}
-<label class="sw"><span><b>Gelände in 3D</b><small>Berge stehen auf, wenn die Karte geneigt ist</small></span><input type="checkbox" checked={s.relief3d} onchange={e => { s.relief3d = e.currentTarget.checked; keep("relief3d", s.relief3d); }} /></label>
-<label class="sw"><span><b>Bahnlinien</b><small>Schienen hervorheben, auch im Tunnel</small></span><input type="checkbox" checked={s.transit} onchange={e => { s.transit = e.currentTarget.checked; keep("transit", s.transit); }} /></label>
+<div class="bases">{#each BASES as b}<button class:on={s.base === b} aria-pressed={s.base === b} onclick={() => { s.base = b; keep("base", b); }}><span class="th {b}"></span>{t("base." + b)}</button>{/each}</div>
+<h2>{t("light")}</h2>
+<div class="lights"><button class:on={s.lightChoice === "auto" && s.minute === null} onclick={() => pick("auto")}><i class="auto"></i>{t("timeOfDay")}</button>{#each LIGHTS as l}<button class:on={s.lightChoice === l && s.minute === null} onclick={() => pick(l)}><i style:background={`linear-gradient(160deg,${PALETTES[l].sky},${PALETTES[l].horizon} 48%,${PALETTES[l].grass} 49%,${PALETTES[l].water})`}></i>{lightName(l)}</button>{/each}</div>
+<label class="sun"><span><Icon name="sun" size={20} />{t("sunAt", { t: hhmm(s.minute ?? nowMin()) })}</span><small>{sunText}</small><input type="range" min="0" max="1439" step="5" value={s.minute ?? nowMin()} oninput={e => { s.minute = Number(e.currentTarget.value); C.refreshShadows(); }} aria-label={t("sunLabel")} /></label>
+{#if s.minute !== null}<button class="reset" onclick={() => { s.minute = null; C.refreshShadows(); }}>{t("backToNow")}</button>{/if}
+<label class="sw"><span><b>{t("relief3d")}</b><small>{t("relief3dHint")}</small></span><input type="checkbox" checked={s.relief3d} onchange={e => { s.relief3d = e.currentTarget.checked; keep("relief3d", s.relief3d); }} /></label>
+<label class="sw"><span><b>{t("rails")}</b><small>{t("railsHint")}</small></span><input type="checkbox" checked={s.transit} onchange={e => { s.transit = e.currentTarget.checked; keep("transit", s.transit); }} /></label>
 <style>
   .bases{display:flex;gap:12px;padding:6px 5px;margin:0 0 10px}.bases button{flex:1;border:0;background:none;padding:0;font-weight:500;font-size:15px;color:var(--soft);display:grid;gap:7px}.th{height:74px;border-radius:16px;display:block;box-shadow:inset 0 0 0 1px rgb(0 0 0/.06)}.on .th{box-shadow:0 0 0 2px var(--paper),0 0 0 5px var(--accent)}.bases .on{color:var(--accent);font-weight:600}
   .th.karte{background:linear-gradient(115deg,transparent 46%,#fff 46% 54%,transparent 54%),linear-gradient(35deg,transparent 60%,#ffcd6e 60% 67%,transparent 67%),radial-gradient(circle at 82% 80%,#8ac4e6 30%,transparent 31%),#d6e8c2}.th.gelaende{background:linear-gradient(135deg,#fff3cf 10%,transparent 40%),linear-gradient(135deg,transparent 48%,#4a438566 50% 70%,transparent 72%),linear-gradient(120deg,transparent 60%,#4a438544 62%),#cfe0bd}.th.luftbild{background:linear-gradient(60deg,#4d6b3a 30%,#7a8a55 31% 45%,#3d5734 46% 70%,#8c8672 71%)}

@@ -2,6 +2,7 @@ import { afterAll, expect, test } from "bun:test";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { setLang } from "../shared/i18n";
 import { NoWay, Region, Router, routes, type Travel, type Wish } from "../shared/router";
 import { decodeTopo, encodeTopo, In, Out, reversed } from "../shared/router/format";
 import { attrOf, barrierOf } from "../tools/graph/tags";
@@ -10,7 +11,7 @@ import type { Pt } from "../shared/geo";
 
 /* ---- a little OSM file, written by hand ---- */
 type N = { id: number; x: number; y: number; t?: Record<string, string> }; type Wy = { id: number; r: number[]; t: Record<string, string> }; type Rl = { id: number; from: number; via: number; to: number; kind: string; t?: Record<string, string> };
-const LAT = 48.1, LON = 11.5, S = 0.001; // one unit: 111 m north, 74 m east
+const LAT = 46.3, LON = 14.1, S = 0.001; // one unit: 111 m north, 77 m east
 const at = (x: number, y: number): Pt => [LON + x * S, LAT + y * S];
 const msg = (...f: [number, number | Uint8Array][]) => { const o = new Out(); for (const [k, v] of f) { if (typeof v === "number") { o.u(k * 8); o.u(v); } else { o.u(k * 8 + 2); o.u(v.length); for (const b of v) o.byte(b); } } return o.done(); };
 const pack = (v: number[], z = false) => { const o = new Out(); for (const x of v) z ? o.z(x) : o.u(x); return o.done(); }, delta = (v: number[]) => v.map((x, i) => x - (i ? v[i - 1] : 0)), utf = (s: string) => new TextEncoder().encode(s);
@@ -29,7 +30,7 @@ function town(nodes: N[], ways: Wy[], rels: Rl[] = []): Router {
   // a spur of roads far away keeps islands from being cut off in so small a town
   const pad: N[] = [], pw: Wy[] = [], p0 = nodes[0]; for (let i = 0; i < 140; i++) { pad.push({ id: 10000 + i, x: p0.x - 20 - i * .2, y: p0.y - 40 }); } pw.push({ id: 9000, r: [p0.id, 10000], t: { highway: "residential" } }); for (let i = 1; i < 140; i++) pw.push({ id: 9000 + i, r: [9999 + i, 10000 + i], t: { highway: "residential" } });
   const src = join(dir, `t${k}.pbf`), out = join(dir, `t${k++}.imr`); writeFileSync(src, pbf([...nodes, ...pad], [...ways, ...pw], rels));
-  const p = Bun.spawnSync(["bun", join(import.meta.dir, "../tools/graph/build.ts"), out, "Test", "11,47.5,12,48.5", src]); if (p.exitCode) throw new Error(p.stderr.toString());
+  const p = Bun.spawnSync(["bun", join(import.meta.dir, "../tools/graph/build.ts"), out, "Test", "13.5,45.8,14.5,46.8", src]); if (p.exitCode) throw new Error(p.stderr.toString());
   return new Router(new Region(fileSource(out)));
 }
 const go = (r: Router, a: Pt, b: Pt, t: Travel = "auto", w: Wish = {}) => routes(r, [a, b], t, w, undefined, 0)[0];
@@ -41,8 +42,8 @@ const st = (id: number, r: number[], name: string, t: Record<string, string> = {
 const block = (over: Record<number, Record<string, string>> = {}) => [st(1, [1, 2], "Untere", over[1]), st(2, [2, 6], "Untere", over[2]), st(3, [3, 4], "Obere", over[3]), st(4, [4, 5], "Obere", over[4]), st(5, [1, 3], "West", over[5]), st(6, [2, 4], "Mitte", over[6]), st(7, [6, 5], "Ost", over[7])];
 
 test("the shortest way, with its turns", () => {
-  const x = go(town(grid, block()), at(1, 0), at(4, 3)); expect(x.length).toBeCloseTo(3 * 74.3 + 3 * 111.2, -1);
-  expect(x.steps.map(s => s.type)).toEqual([1, 15, 4]); expect(x.steps[1].text).toBe("Links abbiegen auf Mitte"); expect(x.steps[0].length).toBeCloseTo(223, -1); expect(x.line[0][0]).toBeCloseTo(11.501, 4); expect(x.ends!.length).toBe(1);
+  const x = go(town(grid, block()), at(1, 0), at(4, 3)); expect(x.length).toBeCloseTo(3 * 77 + 3 * 111.2, -1);
+  expect(x.steps.map(s => s.type)).toEqual([1, 15, 4]); expect(x.steps[1].text).toBe("Turn left onto Mitte"); expect(x.steps[0].length).toBeCloseTo(231, -1); expect(x.line[0][0]).toBeCloseTo(14.101, 4); expect(x.ends!.length).toBe(1);
 });
 test("a one-way street is driven one way, walked both ways, and cycled against where a sign allows it", () => {
   const r = town(grid, block({ 6: { oneway: "yes" } })), up = go(r, at(4, .5), at(4, 3.5)), down = go(r, at(4, 3.5), at(4, .5));
@@ -64,18 +65,18 @@ test("stairs are for walking; a road of its own class is kept apart from cars", 
 test("main roads and side roads meet, and a bend is no turn", () => {
   const nodes: N[] = [...grid, { id: 8, x: 12, y: 0 }, { id: 9, x: 12, y: 6 }], r = town(nodes, [...block({ 1: { highway: "primary", ref: "B 2" }, 2: { highway: "primary", ref: "B 2" } }), { id: 8, r: [6, 8, 9], t: { highway: "primary", ref: "B 2" } }]);
   const x = go(r, at(4, 3), at(12, 5)); expect(x.steps.map(s => s.type)).toEqual([1, 15, 4]); expect(x.via).toContain("B 2");
-  const s = routes(r, [at(4, 3), at(10, 0), at(0, 3)], "auto")[0]; expect(s.ends!.length).toBe(2); expect(s.ends![1]).toBeCloseTo(s.len[s.len.length - 1], 1); expect(s.steps.filter(q => q.type === 4).map(q => q.text)).toEqual(["Zwischenziel erreicht", "Ziel erreicht"]);
+  const s = routes(r, [at(4, 3), at(10, 0), at(0, 3)], "auto")[0]; expect(s.ends!.length).toBe(2); expect(s.ends![1]).toBeCloseTo(s.len[s.len.length - 1], 1); expect(s.steps.filter(q => q.type === 4).map(q => q.text)).toEqual(["Waypoint reached", "Destination reached"]);
 });
 test("the exits of a roundabout are counted", () => {
   const ring: N[] = [{ id: 20, x: 0, y: -.3 }, { id: 21, x: .4, y: 0 }, { id: 22, x: 0, y: .3 }, { id: 23, x: -.4, y: 0 }, { id: 30, x: 0, y: -4 }, { id: 31, x: 4, y: 0 }, { id: 32, x: 0, y: 4 }, { id: 33, x: -4, y: 0 }];
   const r = town(ring, [{ id: 1, r: [20, 21, 22, 23, 20], t: { highway: "secondary", junction: "roundabout" } }, st(2, [30, 20], "Süd", { highway: "secondary" }), st(3, [31, 21], "Ost", { highway: "secondary" }), st(4, [32, 22], "Nord", { highway: "secondary" }), st(5, [33, 23], "West", { highway: "secondary" })]);
-  const x = go(r, at(0, -3), at(0, 3)), s = x.steps.find(q => q.type === 26)!; expect(s.exit).toBe(2); expect(s.text).toBe("Im Kreisverkehr 2. Ausfahrt auf Nord"); expect(x.steps.map(q => q.type)).toEqual([1, 26, 4]);
+  const x = go(r, at(0, -3), at(0, 3)), s = x.steps.find(q => q.type === 26)!; expect(s.exit).toBe(2); expect(s.text).toBe("At the roundabout, take exit 2 onto Nord"); expect(x.steps.map(q => q.type)).toEqual([1, 26, 4]);
   expect(go(r, at(0, -3), at(3, 0)).steps.find(q => q.type === 26)!.exit).toBe(1); expect(go(r, at(0, -3), at(-3, 0)).steps.find(q => q.type === 26)!.exit).toBe(3);
 });
 test("a search that cannot arrive says so; a point beside the road snaps to it", () => {
   const r = town(grid, block()); expect(r.anchor(Math.round(at(2, 0)[0] * 1e6), Math.round((at(2, 0)[1] + .0002) * 1e6), "auto")!.off).toBeCloseTo(22, 0);
   const far = town([...grid, { id: 50, x: 40, y: 40 }, { id: 51, x: 44, y: 40 }], [...block(), st(50, [50, 51], "Insel")]); const a = far.anchor(Math.round(at(42, 40)[0] * 1e6), Math.round(at(42, 40)[1] * 1e6), "auto"); expect(a === null || a.off > 1000).toBe(true);
-  expect(() => routes(r, [at(0, 0), [11.9, 48.4]], "auto")).toThrow(NoWay); expect(() => routes(r, [at(0, 0), at(2, -4)], "auto")).toThrow("keine Straße"); // 445 m from any road: refused, not moved
+  expect(() => routes(r, [at(0, 0), [14.4, 46.7]], "auto")).toThrow(NoWay); expect(() => routes(r, [at(0, 0), at(2, -4)], "auto")).toThrow("has no road there"); // 445 m from any road: refused, not moved
 });
 test("both directions cost the same time on a plain street, and the heading decides where to set off", () => {
   const r = town(grid, block()), there = go(r, at(1, 0), at(7, 4)), back = go(r, at(7, 4), at(1, 0)); expect(Math.abs(there.length - back.length)).toBeLessThan(1);
@@ -89,4 +90,8 @@ test("varints and cells survive the round trip", () => {
 test("tags", () => {
   const a = attrOf({ highway: "residential", oneway: "yes" })!; expect(attrOf({ highway: "residential", oneway: "-1" })).toBe(reversed(a));
   expect(attrOf({ highway: "construction" })).toBeNull(); expect(attrOf({ highway: "service", access: "private" })).toBeNull(); expect(barrierOf({ barrier: "gate" })).toBe(0); expect(barrierOf({ barrier: "gate", access: "private" })).toBe(7); expect(barrierOf({ barrier: "bollard" })).toBe(1);
+});
+test("turns are worded in the language of the system", () => {
+  const r = town(grid, block()); const de = (setLang("de"), go(r, at(1, 0), at(4, 3))); setLang("en");
+  expect(de.steps[1].text).toBe("Links abbiegen auf Mitte"); expect(de.steps[2].text).toBe("Ziel erreicht");
 });

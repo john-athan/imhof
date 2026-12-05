@@ -37,7 +37,7 @@ class GuideService : Service() {
         @Volatile private var active = false
         private const val CH = "guide"
         private fun note(c: Context, text: String): Notification {
-            c.getSystemService(NotificationManager::class.java).createNotificationChannel(NotificationChannel(CH, "Navigation", NotificationManager.IMPORTANCE_LOW))
+            c.getSystemService(NotificationManager::class.java).createNotificationChannel(NotificationChannel(CH, c.getString(R.string.channel_navigation), NotificationManager.IMPORTANCE_LOW))
             val open = PendingIntent.getActivity(c, 0, Intent(c, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
             return Notification.Builder(c, CH).setSmallIcon(R.drawable.ic_stat).setContentTitle(text).setContentIntent(open).setOngoing(true).setOnlyAlertOnce(true)
                 .setCategory(Notification.CATEGORY_NAVIGATION).setVisibility(Notification.VISIBILITY_PUBLIC).setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE).build()

@@ -10,13 +10,13 @@ import { contours, encodeTile } from "../client/map/contour";
 import { sweep, throwOf } from "../client/map/shadows";
 import { areaTiles, keyOf } from "../client/map/tiles-math";
 
-test("sun: noon over Munich at the solstices, and night", () => {
-  const s = sun(new Date("2026-06-21T11:16:00Z"), 48.137, 11.575);
-  expect(s.altitude).toBeCloseTo(65.3, 0); expect(Math.abs(s.azimuth - 180)).toBeLessThan(2);
-  expect(sun(new Date("2026-12-21T11:12:00Z"), 48.137, 11.575).altitude).toBeCloseTo(18.4, 0);
-  expect(lightAt(sun(new Date("2026-11-24T17:40:00Z"), 48.137, 11.575))).toBe("nacht");
-  expect(lightAt(sun(new Date("2026-11-24T11:00:00Z"), 48.137, 11.575))).toBe("mittag");
-  expect(lightAt(sun(new Date("2026-11-24T07:15:00Z"), 48.137, 11.575))).toBe("morgen");
+test("sun: noon over Lake Bled at the solstices, and night", () => {
+  const s = sun(new Date("2026-06-21T11:05:00Z"), 46.368, 14.115);
+  expect(s.altitude).toBeCloseTo(67.1, 0); expect(Math.abs(s.azimuth - 180)).toBeLessThan(2);
+  expect(sun(new Date("2026-12-21T11:02:00Z"), 46.368, 14.115).altitude).toBeCloseTo(20.2, 0);
+  expect(lightAt(sun(new Date("2026-11-24T17:40:00Z"), 46.368, 14.115))).toBe("nacht");
+  expect(lightAt(sun(new Date("2026-11-24T11:00:00Z"), 46.368, 14.115))).toBe("mittag");
+  expect(lightAt(sun(new Date("2026-11-24T07:15:00Z"), 46.368, 14.115))).toBe("morgen");
 });
 const at = (s: string) => new Date(s);
 test("opening hours", () => {
@@ -40,17 +40,17 @@ test("opening hours", () => {
   expect(stateAt("Mo-Fr 08:00-12:00; Dec 24-26 off", at("2026-12-24T10:00:00"))!.open).toBe(false);
   expect(stateAt("sunrise-sunset", at("2026-11-24T13:00:00"))).toBeNull();
   expect(stateAt("Mo-Fr by appointment", at("2026-11-24T13:00:00"))).toBeNull();
-  expect(week(h, at("2026-11-24T10:00:00"))![0]).toMatchObject({ day: "Dienstag", today: true });
+  expect(week(h, at("2026-11-24T10:00:00"))![0]).toMatchObject({ day: "Tuesday", today: true });
 });
 test("search text that is a coordinate", () => {
-  expect(coordinates("48.137, 11.575")).toEqual([11.575, 48.137]);
+  expect(coordinates("46.368, 14.115")).toEqual([14.115, 46.368]);
   expect(coordinates("33.8 S 151.2 E")).toEqual([151.2, -33.8]);
-  expect(coordinates("Leopoldstraße 12")).toBeNull();
+  expect(coordinates("Platz der Republik 1")).toBeNull();
 });
 test("tile ids carry the OSM object", () => { expect(osmOfTile(48186822)).toBe("W4818682"); expect(osmOfTile(undefined)).toBeUndefined(); });
 test("photon features become places", () => {
-  const p = fromPhoton({ geometry: { coordinates: [11.5, 48.1] }, properties: { osm_type: "N", osm_id: 1, osm_key: "amenity", osm_value: "cafe", name: "Woerner's", street: "Marienplatz", housenumber: "1", city: "München", postcode: "80331", countrycode: "DE" } });
-  expect(p).toMatchObject({ kind: "Café", address: "Marienplatz 1, 80331 München", osm: "N1" });
+  const p = fromPhoton({ geometry: { coordinates: [13.3, 52.5] }, properties: { osm_type: "N", osm_id: 1, osm_key: "amenity", osm_value: "cafe", name: "Reichstag Café", street: "Platz der Republik", housenumber: "1", city: "Berlin", postcode: "11011", countrycode: "DE" } });
+  expect(p).toMatchObject({ kind: "Café", address: "Platz der Republik 1, 11011 Berlin", osm: "N1" });
 });
 test("polylines and snapping", () => {
   expect(decode("_p~iF~ps|U_ulLnnqC", 5)[1]).toEqual([-120.95, 40.7]);
@@ -124,6 +124,6 @@ test("a detour asks once, says when it failed, tries again later, and ends when 
   expect(done.length).toBe(1); // back on the line before the answer came: the old route stands
 });
 test("a refusal says what the limit is", () => {
-  expect(refusal({ error_code: 154, error: "Path distance exceeds the max distance limit: 150000 meters" }, "bicycle")).toBe("Der Server rechnet Radrouten nur bis 150 km Luftlinie.");
-  expect(refusal({ error_code: 442 }, "auto")).toBe("Dorthin führt kein Weg."); expect(refusal(null, "auto")).toContain("antwortet gerade nicht");
+  expect(refusal({ error_code: 154, error: "Path distance exceeds the max distance limit: 150000 meters" }, "bicycle")).toBe("The server only calculates bicycle routes up to 150 km as the crow flies.");
+  expect(refusal({ error_code: 442 }, "auto")).toBe("There is no way to get there."); expect(refusal(null, "auto")).toContain("not answering right now");
 });

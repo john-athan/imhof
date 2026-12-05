@@ -52,7 +52,7 @@
                 <data android:host="goo.gl" android:pathPrefix="/maps" />
                 <data android:host="www.openstreetmap.org" />
             </intent-filter>
-            <intent-filter android:label="In Imhof suchen">
+            <intent-filter android:label="@string/share_target">
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="text/plain" />

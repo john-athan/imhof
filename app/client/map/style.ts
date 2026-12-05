@@ -3,6 +3,7 @@
 import type { StyleSpecification, LayerSpecification } from "maplibre-gl";
 import type { Palette } from "../../shared/light";
 import { SRC } from "../../shared/sources";
+import { nameKeys } from "../../shared/i18n";
 
 export type Base = "karte" | "luftbild" | "gelaende";
 export type StyleOptions = { p: Palette; base: Base; transit: boolean; night: boolean; tiles: string; terrain: boolean; exaggeration: number };
@@ -12,7 +13,7 @@ const LATIN = ["U+20-24F", "U+1E00-1EFF", "U+2010-2027", "U+2030-205E", "U+20AC"
 const faces = (base: string) => Object.fromEntries(([["text", "Barlow-500"], ["semi", "Barlow-600"], ["bold", "Barlow-700"], ["cond", "BarlowSemiCondensed-600"], ["serif", "SourceSerif4-500i"]] as const)
   .map(([k, f]) => [F[k], [{ url: `${base}/fonts/${f}.ttf`, "unicode-range": LATIN }]]));
 
-const NAME: any = ["coalesce", ["get", "name:de"], ["get", "name_de"], ["get", "name:latin"], ["get", "name"]];
+const NAME: any = ["coalesce", ...nameKeys().map(k => ["get", k])];
 const STOP: any = ["let", "n", NAME, ["case", ["==", ["slice", ["var", "n"], 0, 10], "U-Bahnhof "], ["slice", ["var", "n"], 10], ["var", "n"]]];
 const z = (...s: (number | any)[]): any => ["interpolate", ["linear"], ["zoom"], ...s];
 const ze = (b: number, ...s: (number | any)[]): any => ["interpolate", ["exponential", b], ["zoom"], ...s];

@@ -1,34 +1,35 @@
 <script lang="ts">
+  import { t, locale } from "../../shared/i18n";
   import Icon from "./Icon.svelte"; import { s, isSaved, toggleSaved, keep, toast } from "../lib/state.svelte"; import * as A from "../lib/actions"; import * as N from "../lib/native"; import { stateAt, week } from "../../shared/hours"; import { modeColor } from "../../shared/routes";
   const p = $derived(s.place!), d = $derived(s.details), now = new Date();
   const st = $derived(d?.hours ? stateAt(d.hours, now) : null), days = $derived(d?.hours ? week(d.hours, now) : null);
   let openHours = $state(false), more = $state(false), noPic = $state(false);
   $effect(() => { p.id; openHours = false; more = false; noPic = false; });
-  const when = (x: Date | null) => !x ? "" : x.toDateString() === now.toDateString() ? A.clock(x) : `${x.toLocaleDateString("de-DE", { weekday: "short" })} ${A.clock(x)}`;
-  const facts = $derived([d?.cuisine && d.cuisine.replaceAll("_", " ").split(";").join(", "), d?.diet?.join(", "), d?.outdoor && "Plätze draußen", d?.wheelchair === "yes" && "rollstuhlgerecht", d?.wheelchair === "limited" && "teils rollstuhlgerecht", d?.fee === "no" && "kostenlos", d?.stars && `${d.stars} Sterne`, d?.capacity && `${d.capacity} Plätze`, d?.operator].filter(Boolean) as string[]);
-  const setAs = (k: "home" | "work") => { s[k] = JSON.parse(JSON.stringify(p)); keep(k, s[k]); toast(k === "home" ? "Als Zuhause gesetzt" : "Als Arbeit gesetzt"); };
+  const when = (x: Date | null) => !x ? "" : x.toDateString() === now.toDateString() ? A.clock(x) : `${x.toLocaleDateString(locale(), { weekday: "short" })} ${A.clock(x)}`;
+  const facts = $derived([d?.cuisine && d.cuisine.replaceAll("_", " ").split(";").join(", "), d?.diet?.join(", "), d?.outdoor && t("outdoor"), d?.wheelchair === "yes" && t("wheelchair"), d?.wheelchair === "limited" && t("wheelchairLimited"), d?.fee === "no" && t("free"), d?.stars && t("stars", { n: d.stars }), d?.capacity && t("seats", { n: d.capacity }), d?.operator].filter(Boolean) as string[]);
+  const setAs = (k: "home" | "work") => { s[k] = JSON.parse(JSON.stringify(p)); keep(k, s[k]); toast(k === "home" ? t("setHomeToast") : t("setWorkToast")); };
 </script>
 <div class="acts">
-  <button class="main" onclick={() => A.routeTo(p)}><Icon name="go" size={20} />Route</button>
-  <button class:on={isSaved(p)} aria-label={isSaved(p) ? "Nicht mehr merken" : "Merken"} onclick={() => toggleSaved(p)}><Icon name="star" /></button>
-  {#if d?.phone}<button aria-label="Anrufen" onclick={() => N.openUrl("tel:" + d!.phone!.replace(/[^+\d]/g, ""))}><Icon name="phone" /></button>{/if}
-  {#if d?.website}<button aria-label="Webseite" onclick={() => N.openUrl(d!.website!)}><Icon name="web" /></button>{/if}
-  <button aria-label="Teilen" onclick={() => A.shareplace(p)}><Icon name="share" /></button>
+  <button class="main" onclick={() => A.routeTo(p)}><Icon name="go" size={20} />{t("route")}</button>
+  <button class:on={isSaved(p)} aria-label={isSaved(p) ? t("unsave") : t("save")} onclick={() => toggleSaved(p)}><Icon name="star" /></button>
+  {#if d?.phone}<button aria-label={t("call")} onclick={() => N.openUrl("tel:" + d!.phone!.replace(/[^+\d]/g, ""))}><Icon name="phone" /></button>{/if}
+  {#if d?.website}<button aria-label={t("website")} onclick={() => N.openUrl(d!.website!)}><Icon name="web" /></button>{/if}
+  <button aria-label={t("share")} onclick={() => A.shareplace(p)}><Icon name="share" /></button>
 </div>
-{#if d?.image && !noPic}<button class="pic" aria-label="Bild auf Wikimedia Commons" onclick={() => N.openUrl(d!.imageCredit!)}><img src={d.image} alt={p.name} onerror={() => (noPic = true)} /><small>Wikimedia Commons</small></button>{/if}
+{#if d?.image && !noPic}<button class="pic" aria-label={t("commonsPic")} onclick={() => N.openUrl(d!.imageCredit!)}><img src={d.image} alt={p.name} onerror={() => (noPic = true)} /><small>Wikimedia Commons</small></button>{/if}
 {#if d?.hours}
-  <button class="line" onclick={() => (openHours = !openHours)}><Icon name="clock" /><span>{#if st}<b class:good={st.open} class:bad={!st.open}>{st.open ? (st.soon ? "Schließt bald" : "Offen") : st.soon ? "Öffnet bald" : "Geschlossen"}</b>{st.until ? ` ${st.open ? "bis" : st.soon ? "um" : "öffnet"} ${when(st.until)}` : st.open ? " rund um die Uhr" : ""}{:else}{d.hours}{/if}</span></button>
+  <button class="line" onclick={() => (openHours = !openHours)}><Icon name="clock" /><span>{#if st}<b class:good={st.open} class:bad={!st.open}>{st.open ? (st.soon ? t("closesSoon") : t("open")) : st.soon ? t("opensSoon") : t("closed")}</b>{st.until ? ` ${st.open ? t("until") : st.soon ? t("at") : t("opens")} ${when(st.until)}` : st.open ? ` ${t("allDay")}` : ""}{:else}{d.hours}{/if}</span></button>
   {#if openHours && days}<table>{#each days as w}<tbody><tr class:today={w.today}><td>{w.day}</td><td>{w.text}</td></tr></tbody>{/each}</table>{/if}
 {/if}
 {#if s.departures}
-  <h2>Abfahrten</h2>
-  {#each s.departures.list.filter(x => x.at > Date.now() - 30000) as x}<div class="dep" class:gone={x.cancelled}><span class="ln" style:background={x.color ?? modeColor(x.mode)} style:color={x.textColor ?? "#fff"}>{x.line}</span><span class="to">{x.to}{#if x.track}<small>{["BUS", "TRAM", "COACH"].includes(x.mode) ? "Steig" : "Gleis"} {x.track}</small>{/if}</span><span class="at">{#if x.cancelled}entfällt{:else}{x.at - Date.now() < 3600000 ? `${Math.max(0, Math.round((x.at - Date.now()) / 60000))} min` : A.clock(x.at)}{#if x.live}<small class:late={x.at - x.planned > 59000}>{x.at - x.planned > 59000 ? `+${Math.round((x.at - x.planned) / 60000)}` : "pünktlich"}</small>{/if}{/if}</span></div>{/each}
+  <h2>{t("departures")}</h2>
+  {#each s.departures.list.filter(x => x.at > Date.now() - 30000) as x}<div class="dep" class:gone={x.cancelled}><span class="ln" style:background={x.color ?? modeColor(x.mode)} style:color={x.textColor ?? "#fff"}>{x.line}</span><span class="to">{x.to}{#if x.track}<small>{["BUS", "TRAM", "COACH"].includes(x.mode) ? t("gate") : t("track")} {x.track}</small>{/if}</span><span class="at">{#if x.cancelled}{t("cancelled")}{:else}{x.at - Date.now() < 3600000 ? `${Math.max(0, Math.round((x.at - Date.now()) / 60000))} ${t("unit_min")}` : A.clock(x.at)}{#if x.live}<small class:late={x.at - x.planned > 59000}>{x.at - x.planned > 59000 ? `+${Math.round((x.at - x.planned) / 60000)}` : t("onTime")}</small>{/if}{/if}</span></div>{/each}
 {/if}
-{#if d?.text}<p class="story" class:more>{d.text}</p><div class="sub">{#if d.text.length > 180 && !more}<button onclick={() => (more = true)}>Mehr</button>{/if}{#if d.wiki}<button onclick={() => N.openUrl(d!.wiki!)}>Wikipedia</button>{/if}</div>{/if}
+{#if d?.text}<p class="story" class:more>{d.text}</p><div class="sub">{#if d.text.length > 180 && !more}<button onclick={() => (more = true)}>{t("more")}</button>{/if}{#if d.wiki}<button onclick={() => N.openUrl(d!.wiki!)}>{t("wikipedia")}</button>{/if}</div>{/if}
 {#if facts.length}<p class="facts">{#each facts as f}<span>{f}</span>{/each}</p>{/if}
 <div class="line"><Icon name="pin" /><span>{p.address || d?.address || ""}<small>{p.at[1].toFixed(5)}, {p.at[0].toFixed(5)}{d?.ele ? `, ${Math.round(Number(d.ele))} m` : ""}</small></span></div>
-{#if s.detailsLoading && p.osm}<p class="note">Lädt Einzelheiten</p>{/if}
-<div class="sub wide"><button onclick={() => setAs("home")}>Als Zuhause</button><button onclick={() => setAs("work")}>Als Arbeit</button><button onclick={A.park}>Hier geparkt</button></div>
+{#if s.detailsLoading && p.osm}<p class="note">{t("loadingDetails")}</p>{/if}
+<div class="sub wide"><button onclick={() => setAs("home")}>{t("setHome")}</button><button onclick={() => setAs("work")}>{t("setWork")}</button><button onclick={A.park}>{t("parkedHere")}</button></div>
 <style>
   .acts{display:flex;gap:8px;margin:2px 0 14px}.acts button{height:48px;min-width:48px;border-radius:15px;border:0;background:var(--paper2);display:grid;place-items:center;color:var(--ink)}.acts .main{flex:1;display:flex;align-items:center;justify-content:center;gap:9px;background:var(--accent);color:var(--onAccent);font-weight:600;font-size:17px}.acts .on{background:var(--accentSoft);color:var(--accent)}.acts .on :global(svg){fill:currentColor}
   .pic{display:block;position:relative;width:100%;border:0;padding:0;margin:0 0 12px;border-radius:16px;overflow:hidden;background:var(--paper2)}.pic img{display:block;width:100%;height:190px;object-fit:cover}.pic small{position:absolute;right:8px;bottom:7px;color:#fff;font-size:11px;text-shadow:0 0 5px #000a,0 1px 2px #000}

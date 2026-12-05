@@ -1,0 +1,21 @@
+Imhof ist eine Karte für Android ohne Google, gezeichnet nach den Schweizer Reliefkarten von Eduard Imhof: Licht aus Nordwest, warme Hänge und violette Schatten, Dunst in den Tälern. Die Karte folgt der Uhr durch vier Lichtstimmungen, und in der Stadt werfen die Gebäude den Schatten, den sie gerade wirklich werfen.
+
+<b>Was die App kann</b>
+
+• Karte, Gelände und Luftbild, flach, in 3D und als Globus, in der Geländeansicht mit Höhenlinien
+• Suche, Kategorien und Ortskarten mit Öffnungszeiten, Fotos und Abfahrten
+• Routen für Auto, Rad, zu Fuß und mit Bus und Bahn, mit Höhenprofil
+• Abbiegehinweise, auch bei ausgeschaltetem Bildschirm, gesprochen von einer aufgenommenen Stimme, daher ohne Sprachausgabe des Systems
+• Offline-Kartengebiete: Innerhalb eines gespeicherten Gebiets rechnet das Handy Routen für Auto, Rad und Fußgänger selbst, samt Neuberechnung
+• Gespeicherte Orte und Links aus anderen Apps (geo:, Google-, Apple- und OpenStreetMap-Kartenlinks)
+• Deutsch und Englisch
+
+<b>Was sie braucht, ehrlich gesagt</b>
+
+Einen Imhof-Server gibt es nicht. Die App spricht direkt mit offenen Diensten von Gemeinschaften und öffentlichen Stellen: OpenFreeMap (Kartenkacheln aus OpenStreetMap), Mapterhorn (Gelände), Photon und Nominatim (Suche und Adressen), Valhalla beim FOSSGIS e. V. (Routen), Transitous (öffentlicher Verkehr), Wikidata, Wikipedia und Wikimedia Commons (Texte und Fotos zu Orten) sowie die Bayerische Vermessungsverwaltung für Luftbilder. Diese Server sehen, was Sie ihnen fragen: den Suchtext, den Kartenausschnitt, die Koordinaten eines angetippten Ortes, Start und Ziel einer Route.
+
+Kein Konto, keine Werbung, keine Statistik, keine Google-Dienste. Ihr Standort wird auf dem Handy gelesen, um Sie auf der Karte zu zeigen und zu führen. Er verlässt das Handy nur, wenn Sie ihn als Start einer Route nutzen oder einen Ort in Ihrer Nähe nachschlagen, wie bei jedem Routenplaner. Gespeicherte Orte und der Verlauf bleiben auf dem Gerät und gehören nicht zur Android-Sicherung.
+
+Mit offenen Daten nicht möglich: Verkehrslage in Echtzeit, Bewertungen, Straßenansichten. Suche und öffentlicher Verkehr brauchen eine Verbindung, ebenso Routen außerhalb eines gespeicherten Gebiets.
+
+Freie Software, MIT-Lizenz.

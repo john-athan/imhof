@@ -1,0 +1,1 @@
+First release. Relief map, search, routes with turn-by-turn voice, offline map areas. English and German.

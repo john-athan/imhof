@@ -8,7 +8,8 @@ import { dist, pointAt, type Pt } from "../../shared/geo";
 import { roads } from "./routing";
 import { heights } from "../map/heights";
 import { meters, minutes, clock } from "../../shared/format";
-import { CATEGORIES, kindName } from "../../shared/names";
+import { CATEGORIES, categoryName, kindName } from "../../shared/names";
+import { nameKeys, t } from "../../shared/i18n";
 import { makiPath } from "../map/images";
 import { parseLink } from "../../shared/links";
 import type { MapGeoJSONFeature } from "maplibre-gl";
@@ -22,7 +23,7 @@ export function updateLight() { s.light = s.lightChoice === "auto" || s.minute !
 let wantCenter = false;
 export function locate() {
   N.startLocation(); C.map.stop();
-  if (!s.fix) { wantCenter = true; s.follow = "place"; if (s.denied) toast("Der Standort ist für Imhof nicht freigegeben"); return; }
+  if (!s.fix) { wantCenter = true; s.follow = "place"; if (s.denied) toast(t("locationDenied")); return; }
   if (s.follow === "place" && s.heading === null) { s.heading = C.map.getBearing(); N.watchHeading(true); return; }
   if (s.heading !== null) { s.heading = null; N.watchHeading(false); C.north(); return; }
   s.follow = "place"; C.show(s.fix.at, Math.max(C.map.getZoom(), 16));
@@ -47,19 +48,19 @@ export function type(q: string) {
 }
 export async function find(q: string): Promise<P.Place[]> {
   const sig = fresh();
-  try { const r = await P.search(q, C.center(), C.map.getZoom(), sig); s.found = r; s.searching = false; if (!r.length) s.searchError = `Nichts gefunden zu "${q}".`; return r; }
-  catch (e: any) { if (e.name !== "AbortError") { s.searching = false; const known = [s.home, s.work, s.parked, ...s.saved, ...s.recent].filter((p): p is P.Place => !!p && `${p.name} ${p.address}`.toLowerCase().includes(q.trim().toLowerCase())); s.found = [...new Map(known.map(p => [p.id, p])).values()]; s.searchError = navigator.onLine ? "Die Suche antwortet gerade nicht." : "Ohne Netz findet die Suche nur Orte, die du gemerkt oder zuletzt geöffnet hast."; return s.found; } return []; }
+  try { const r = await P.search(q, C.center(), C.map.getZoom(), sig); s.found = r; s.searching = false; if (!r.length) s.searchError = t("nothingFound", { q }); return r; }
+  catch (e: any) { if (e.name !== "AbortError") { s.searching = false; const known = [s.home, s.work, s.parked, ...s.saved, ...s.recent].filter((p): p is P.Place => !!p && `${p.name} ${p.address}`.toLowerCase().includes(q.trim().toLowerCase())); s.found = [...new Map(known.map(p => [p.id, p])).values()]; s.searchError = navigator.onLine ? t("searchDown") : t("searchOffline"); return s.found; } return []; }
 }
 export async function submit() { if (!s.query.trim()) return; const r = s.found.length ? s.found : await find(s.query); if (r.length === 1) open(r[0]); else if (r.length) showResults(r, "marker", C.pal().ui.accent); }
 function showResults(r: P.Place[], icon: string, color: string) { s.typing = false; go("results", "half"); C.setPin(null); C.setResults(r, makiPath(icon), color); requestAnimationFrame(() => C.fit(r.slice(0, 20).map(p => p.at))); }
 export async function browse(id: string, keepView = false) {
-  const c = CATEGORIES.find(x => x.id === id)!; s.category = id; s.query = c.name; s.typing = false; s.searching = true; s.searchError = ""; s.dirty = false; s.found = [];
+  const c = CATEGORIES.find(x => x.id === id)!; s.category = id; s.query = categoryName(c.id); s.typing = false; s.searching = true; s.searchError = ""; s.dirty = false; s.found = [];
   if (s.view !== "results") go("results", "half");
   try {
     const r = await P.category(c.tags, C.center(), C.radiusKm(), fresh()); s.found = r; s.searching = false;
-    if (!r.length) s.searchError = "Hier in der Nähe gibt es nichts davon."; C.setPin(null); C.setResults(r, makiPath(c.icon), c.color);
+    if (!r.length) s.searchError = t("nothingNear"); C.setPin(null); C.setResults(r, makiPath(c.icon), c.color);
     if (!keepView && r.length) C.fit(r.slice(0, 16).map(p => p.at));
-  } catch (e: any) { if (e.name !== "AbortError") { s.searching = false; s.searchError = "Die Suche antwortet gerade nicht."; } }
+  } catch (e: any) { if (e.name !== "AbortError") { s.searching = false; s.searchError = t("searchDown"); } }
 }
 export function clear() { ctl?.abort(); s.query = ""; s.category = null; s.found = []; s.searchError = ""; s.searching = false; s.typing = false; s.place = null; C.setPin(null); C.setResults([], "", ""); home(); }
 
@@ -85,11 +86,11 @@ async function learn(p: P.Place) {
 }
 export function tapPoi(f: MapGeoJSONFeature, at: Pt) {
   if (s.view === "guide" || s.view === "steps") return;
-  const q: any = f.properties, name = q["name:de"] ?? q.name_de ?? q["name:latin"] ?? q.name, sub = q.subclass ?? q.class, layer = f.sourceLayer;
+  const q: any = f.properties, name = nameKeys().map(k => q[k]).find(Boolean), sub = q.subclass ?? q.class, layer = f.sourceLayer;
   if (!name) return tapMap();
   const key = layer === "place" ? "place" : layer === "mountain_peak" ? "natural" : q.class === "shop" ? "shop" : ["railway", "bus", "rail"].includes(q.class) ? "railway" : undefined;
   const osm = P.osmOfTile(f.id);
-  open({ id: osm ?? `t${at.join()}`, osm, name, kind: layer === "mountain_peak" ? (q.class === "saddle" ? "Sattel" : "Gipfel") : layer === "water_name" ? "Gewässer" : kindName(sub, q.class), key, value: sub, address: "", at }, layer === "place");
+  open({ id: osm ?? `t${at.join()}`, osm, name, kind: layer === "mountain_peak" ? (q.class === "saddle" ? t("kind.saddle") : t("kind.peak")) : layer === "water_name" ? t("kind.water") : kindName(sub, q.class), key, value: sub, address: "", at }, layer === "place");
 }
 export function tapMap() { if (s.typing) { s.typing = false; return; } if (s.view === "place") back(); else if (s.view === "results" || s.view === "home") s.detent = "peek"; else if (s.view === "layers" || s.view === "saved") home(); }
 export function hold(at: Pt) { if (s.view !== "guide") open(P.atPoint(at), false); }
@@ -107,7 +108,7 @@ export function back(): boolean {
   return true;
 }
 export function shareplace(p: P.Place) { N.share(`${p.name}\n${p.address}\nhttps://www.openstreetmap.org/?mlat=${p.at[1].toFixed(6)}&mlon=${p.at[0].toFixed(6)}#map=17/${p.at[1].toFixed(5)}/${p.at[0].toFixed(5)}`); }
-export function park() { const p = s.place ?? (s.fix ? P.atPoint(s.fix.at) : null); if (!p) return; s.parked = { ...$state_snapshot(p), name: "Geparkt", kind: `seit ${clock(Date.now())}` }; keep("parked", s.parked); toast("Parkplatz gemerkt"); }
+export function park() { const p = s.place ?? (s.fix ? P.atPoint(s.fix.at) : null); if (!p) return; s.parked = { ...$state_snapshot(p), name: t("quick.parked"), kind: t("parkedSince", { t: clock(Date.now()) }) }; keep("parked", s.parked); toast(t("parkedToast")); }
 
 /* ---- routes ---- */
 let rctl: AbortController | null = null;
@@ -125,13 +126,13 @@ export async function plan() {
   rctl?.abort(); const c = (rctl = new AbortController()); s.routes = []; s.chosen = 0; s.routeError = ""; s.profile = null; C.setRoutes([], 0);
   const pts = s.stops.map((_, i) => at(i)), me = s.stops.findIndex(x => x.me);
   C.setEnds(s.stops.flatMap((x, i) => { const p = at(i); return p && !x.me ? [{ at: p, label: i === s.stops.length - 1 ? "" : i === 0 ? "" : String(i), last: i === s.stops.length - 1 }] : []; }));
-  if (me >= 0 && !s.fix) { s.routing = true; const t0 = Date.now(); while (!s.fix && Date.now() - t0 < 12000 && !c.signal.aborted && !s.denied) await new Promise(r => setTimeout(r, 250)); if (c.signal.aborted) return; if (!s.fix) { s.routing = false; s.routeError = "Ohne Standort fehlt der Start. Gib einen Startpunkt ein."; return; } return plan(); }
+  if (me >= 0 && !s.fix) { s.routing = true; const t0 = Date.now(); while (!s.fix && Date.now() - t0 < 12000 && !c.signal.aborted && !s.denied) await new Promise(r => setTimeout(r, 250)); if (c.signal.aborted) return; if (!s.fix) { s.routing = false; s.routeError = t("noStart"); return; } return plan(); }
   if (pts.some(p => !p)) { s.routing = false; return; }
   s.routing = true;
   try {
     let r: Route[]; if (s.mode === "transit") r = await transit(pts[0]!, pts[pts.length - 1]!, s.when ?? undefined, s.arrive, c.signal); else { const x = await roads(pts as Pt[], s.mode, s.avoid, undefined, c.signal, s.server); r = x.routes; s.own = x.own; }
     if (c.signal.aborted) return; s.routes = r; s.routing = false;
-    if (!r.length) { s.routeError = "Keine Verbindung gefunden."; return; }
+    if (!r.length) { s.routeError = t("noConnection"); return; }
     choose(0); C.fit(r[0].line);
   } catch (e: any) { if (e.name === "AbortError") return; s.routing = false; s.routeError = e.message; }
 }
@@ -144,7 +145,7 @@ export function startGuide(sim = false) {
   guide = new Guide(r); targets = s.stops.slice(1).map((_, i) => at(i + 1) ?? r.line[r.line.length - 1]); s.detour = "none"; s.progress = null;
   detour = new Detour<Route[]>(() => { targets = remaining(guide!.route, targets, s.progress?.along ?? 0); return roads([s.fix!.at, ...targets], r.mode as Exclude<Mode, "transit">, s.avoid, s.fix!.heading ?? undefined, undefined, s.server, 0).then(x => x.routes); },
     n => { guide = new Guide(n[0]); s.routes = n; s.chosen = 0; C.setRoutes(n, 0); if (!s.muted) N.speak(["reroute"]); }); s.sim = sim; s.follow = "guide"; go("guide"); C.setEnds([{ at: r.line[r.line.length - 1], label: "", last: true }]); C.guideMode(true);
-  N.startLocation(); N.startGuide(`Nach ${s.stops[s.stops.length - 1].place?.name ?? "Ziel"}`);
+  N.startLocation(); N.startGuide(t("toDest", { name: s.stops[s.stops.length - 1].place?.name ?? t("destination") }));
   if (sim) { let m = 0; const total = r.len[r.len.length - 1], v = r.mode === "auto" ? 14 : r.mode === "bicycle" ? 6 : 2.2; clearInterval(simTimer); simTimer = setInterval(() => { m = Math.min(total, m + v); const p = pointAt(r.line, r.len, m); onFix({ at: p.at, acc: 5, speed: v, heading: p.bearing, time: Date.now() }); }, 1000); }
   else if (s.fix) onFix(s.fix);
 }
@@ -154,7 +155,7 @@ async function guideStep(f: Fix) {
   if (s.follow === "guide") C.followGuide(p.at, p.bearing, f.speed, p.toNext, g.route.mode === "pedestrian");
   if (!s.muted && p.say.length) N.speak(p.say);
   if (p.next && Date.now() - lastNote > 3000) { lastNote = Date.now(); N.updateGuide(`${meters(p.toNext)}: ${p.next.text}`); }
-  if (p.arrived) { clearInterval(simTimer); N.updateGuide("Angekommen"); return; }
+  if (p.arrived) { clearInterval(simTimer); N.updateGuide(t("arrived")); return; }
   if (s.sim) return;
   const d = detour!, was = s.detour, going = d.update(p.off, Date.now()); s.detour = d.state;
   if (was !== "none" && !p.off && !s.muted) N.speak(["back"]);
@@ -169,12 +170,12 @@ export const eta = (sec: number) => clock(Date.now() + sec * 1000);
 
 /* ---- links from other apps ---- */
 export async function openLink(uri: string) {
-  const l = parseLink(uri); if (!l) { if (uri) toast("Diesen Link versteht Imhof nicht"); return; }
+  const l = parseLink(uri); if (!l) { if (uri) toast(t("noLinkUnderstood")); return; }
   if (s.view === "guide") endGuide();
   if (l.toAt) return routeTo(await P.nearest(l.toAt), l.mode ?? "auto");
-  if (l.to) { const r = await find(l.to); if (r[0]) routeTo(r[0], l.mode ?? "auto"); else toast(`Nichts gefunden zu "${l.to}"`); return; }
-  if (l.at) { const p = l.query ? { ...P.atPoint(l.at), name: l.query, kind: "Geteilter Ort" } : await P.nearest(l.at); C.map.jumpTo({ center: l.at, zoom: l.zoom ?? 16 }); return open(p, false); }
-  if (l.query) { s.query = l.query; const r = await find(l.query); if (r.length === 1 || (r[0] && r[0].name.toLowerCase() === l.query.toLowerCase())) open(r[0]); else if (r.length) showResults(r, "marker", C.pal().ui.accent); else toast(`Nichts gefunden zu "${l.query}"`); }
+  if (l.to) { const r = await find(l.to); if (r[0]) routeTo(r[0], l.mode ?? "auto"); else toast(t("nothingFoundToast", { q: l.to })); return; }
+  if (l.at) { const p = l.query ? { ...P.atPoint(l.at), name: l.query, kind: t("kind.shared") } : await P.nearest(l.at); C.map.jumpTo({ center: l.at, zoom: l.zoom ?? 16 }); return open(p, false); }
+  if (l.query) { s.query = l.query; const r = await find(l.query); if (r.length === 1 || (r[0] && r[0].name.toLowerCase() === l.query.toLowerCase())) open(r[0]); else if (r.length) showResults(r, "marker", C.pal().ui.accent); else toast(t("nothingFoundToast", { q: l.query })); }
 }
 export const away = (p: P.Place): string => (s.fix ? meters(dist(s.fix.at, p.at)) : "");
 export { minutes, meters, clock };

@@ -1,3 +1,4 @@
+import { t as say } from "../../shared/i18n";
 import type { Place, Details } from "../../shared/places";
 import type { Avoid, Departure, Mode, Route } from "../../shared/routes";
 import type { Fix, Progress } from "../../shared/nav";
@@ -26,5 +27,5 @@ export function go(v: View, detent?: typeof s.detent) { if (v !== s.view) { s.ba
 export function home() { s.view = "home"; s.back = []; s.detent = "peek"; }
 let t: any; export function toast(text: string) { s.toast = text; clearTimeout(t); t = setTimeout(() => (s.toast = ""), 3200); }
 export const isSaved = (p: Place) => s.saved.some(x => x.id === p.id);
-export function toggleSaved(p: Place) { s.saved = isSaved(p) ? s.saved.filter(x => x.id !== p.id) : [$state.snapshot(p) as Place, ...s.saved]; keep("saved", s.saved); toast(isSaved(p) ? "Gemerkt" : "Nicht mehr gemerkt"); }
+export function toggleSaved(p: Place) { s.saved = isSaved(p) ? s.saved.filter(x => x.id !== p.id) : [$state.snapshot(p) as Place, ...s.saved]; keep("saved", s.saved); toast(isSaved(p) ? say("saved") : say("unsaved")); }
 export function remember(p: Place) { s.recent = [p, ...s.recent.filter(x => x.id !== p.id)].slice(0, 12); keep("recent", s.recent); }

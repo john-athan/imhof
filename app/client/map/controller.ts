@@ -67,7 +67,7 @@ export function setLook(l: Look) {
   map.setStyle(style(), { diff: true, transformStyle: (prev: any, next: any) => { for (const k of Object.keys(prev?.sources ?? {})) if (k.startsWith("x-")) next.sources[k] = prev.sources[k]; return next; } } as any);
   lastShadow = ""; forgetLight(); repaintMarkers(); map.once("idle", () => { shadows(); if (guiding) guideMode(true); });
 }
-export function lightHere(now: Date): Light { const c = map ? map.getCenter() : { lat: 48.1, lng: 11.6 }; return lightAt(sun(now, c.lat, c.lng)); }
+export function lightHere(now: Date): Light { const c = map ? map.getCenter() : { lat: 47.6, lng: 10.2 }; return lightAt(sun(now, c.lat, c.lng)); }
 export const sunHere = (now: Date) => sun(now, map.getCenter().lat, map.getCenter().lng);
 
 /* ---- camera ---- */

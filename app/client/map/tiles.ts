@@ -2,6 +2,7 @@
 // works in flight mode; contour:// asks the contour worker.
 import { addProtocol } from "maplibre-gl";
 import { SRC } from "../../shared/sources";
+import { t } from "../../shared/i18n";
 import { areaTiles as pyramid, keyOf, type Area, type Box } from "./tiles-math";
 
 declare const __CONTOUR_WORKER__: string;
@@ -59,7 +60,7 @@ export const AREA_LIMIT = 9000;
 
 export async function saveArea(name: string, box: Box, onProgress: (done: number, all: number) => void, signal: AbortSignal): Promise<Area> {
   const urls = areaTiles(box, await tileTemplate()), c = await store(); let done = 0, bytes = 0, at = 0, failed = 0;
-  if (urls.length > AREA_LIMIT) throw new Error("Das Gebiet ist zu groß. Zoom näher heran.");
+  if (urls.length > AREA_LIMIT) throw new Error(t("areaTooBig"));
   await navigator.storage?.persist?.();
   await Promise.all(Array.from({ length: 6 }, async () => {
     while (at < urls.length && !signal.aborted) {
