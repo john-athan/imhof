@@ -6,6 +6,8 @@ that F-Droid shows live in `fastlane/metadata/android/en-US/changelogs/`.
 
 ## [Unreleased]
 
+## [0.5] - 2026-12-25
+
 ### Added
 - Export saved places to GeoJSON. Preview lists from Google Takeout, resolve missing locations and skip duplicates on import.
 - Plan a trip for an appointment, check when to leave and open regional transfer estimates in Anzeiger. Confirm a shared destination before looking it up.
