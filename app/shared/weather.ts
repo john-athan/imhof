@@ -12,12 +12,13 @@ export function sky(code: number): Sky {
 }
 /** A drizzle has to show and a downpour must not hide the map, so it grows with the root. Under 0.1 mm an hour is dry. */
 export const thickness = (mmPerHour: number) => (mmPerHour < .1 ? 0 : Math.min(1, .16 + .84 * Math.sqrt(mmPerHour / 8)));
-/** Snow melts some 250 m below the freezing level. What the model says falls on the ground there has the last word. */
+/** Snow melts some 250 m below the freezing level. What the model says falls on the ground there has the last word; near zero it can
+ *  report snow and book the amount as rain (Rauschberg, 2026-12-25: code 71, -0.1 degrees, 0.2 mm rain), and then the reported kind counts. */
 export function melts(a: Answer): number {
-  const c = a.current, zero = c.freezing_level_height ?? a.elevation + (c.temperature_2m ?? 10) / .0065, m = zero - 250, rain = c.rain ?? 0, snow = c.snowfall ?? 0;
-  if (rain > 0 && snow === 0) return Math.max(m, a.elevation + 50);
-  if (snow > 0 && rain === 0) return Math.min(m, a.elevation - 50);
-  return m;
+  const c = a.current, zero = c.freezing_level_height ?? a.elevation + (c.temperature_2m ?? 10) / .0065, m = zero - 250, rain = (c.rain ?? 0) > 0, snow = (c.snowfall ?? 0) > 0;
+  if (rain && snow) return m;
+  if (snow || (rain && sky(c.weather_code ?? 0) === "snow")) return Math.min(m, a.elevation - 50);
+  return rain ? Math.max(m, a.elevation + 50) : m;
 }
 /** `list` runs row by row from the north-west; the one in the middle speaks for the place. */
 export function weather(list: Answer[]): Weather {

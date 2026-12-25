@@ -7,6 +7,9 @@ test("snow melts a little below the freezing level", () => { expect(melts(at(500
 test("what falls on the ground overrules the freezing level", () => {
   expect(melts(at(1400, { rain: .3 }))).toBe(1450); expect(melts(at(900, { snowfall: .2 }))).toBe(850); expect(melts(at(900, { snowfall: .2, rain: .1 }))).toBe(1250);
 });
+test("snow booked as rain near zero is still snow (Rauschberg)", () => {
+  expect(melts(at(1331, { rain: .2, weather_code: 71, temperature_2m: -.1 }))).toBe(1250); expect(melts(at(900, { rain: .2, weather_code: 71 }))).toBe(850); expect(melts(at(1400, { rain: .3, weather_code: 61 }))).toBe(1450);
+});
 test("without a freezing level the temperature tells", () => { expect(Math.round(melts(at(700, { freezing_level_height: null, temperature_2m: -6.5 })))).toBe(-550); });
 test("dry stays dry, drizzle shows, a downpour is capped", () => { expect(thickness(.05)).toBe(0); expect(thickness(.2)).toBeGreaterThan(.2); expect(thickness(2)).toBeGreaterThan(thickness(1)); expect(thickness(60)).toBe(1); });
 test("a quarter of an hour counts as one, and the middle of the grid speaks", () => {
