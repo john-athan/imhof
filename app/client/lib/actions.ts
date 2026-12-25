@@ -6,6 +6,7 @@ import { departures, transit, type Mode, type Route } from "../../shared/routes"
 import { Detour, Guide, remaining, type Fix } from "../../shared/nav";
 import { dist, pointAt, type Pt } from "../../shared/geo";
 import { roads } from "./routing";
+import { around } from "./around.svelte";
 import { heights } from "../map/heights";
 import { weatherAlong } from "../map/weather";
 import { ahead, gist, pace, spots } from "../../shared/ahead";
@@ -81,7 +82,7 @@ async function learn(p: P.Place) {
   const stop = p.key === "railway" || p.key === "public_transport" || ["bus_stop", "bus_station", "station", "subway", "tram_stop", "halt"].includes(p.value ?? "");
   if (stop) departures(p.at, p.name).then(d => { if (mine()) s.departures = d; }).catch(() => {});
   try {
-    if (!p.osm) { if (p.kind === "Punkt") { const n = await P.nearest(p.at); if (mine()) s.place = { ...p, name: n.name, kind: n.kind, address: n.address }; } return; }
+    if (!p.osm) { if (p.id[0] === "p") { const n = await P.nearest(p.at); if (mine()) s.place = { ...p, name: n.name, kind: n.kind, address: n.address }; } return; }
     const d = await P.details(p.osm); if (!mine()) return;
     s.details = d.details; if (s.place && d.place?.address && !s.place.address) s.place.address = d.place.address;
     if (d.wikidata || d.wikipedia) { const st = await P.story(d.wikidata, d.wikipedia); if (mine()) s.details = { ...s.details, ...st }; }
@@ -98,6 +99,7 @@ export function tapPoi(f: MapGeoJSONFeature, at: Pt) {
 export function tapMap() { if (s.typing) { s.typing = false; return; } if (s.view === "place") back(); else if (s.view === "results" || s.view === "home") s.detent = "peek"; else if (s.view === "layers" || s.view === "saved") home(); }
 export function hold(at: Pt) { if (s.view !== "guide") open(P.atPoint(at), false); }
 export function back(): boolean {
+  if (around.open !== null) { around.open = null; return true; }
   if (s.typing) { s.typing = false; return true; }
   if (s.view === "guide") { endGuide(); return true; }
   if (s.editing !== null) { s.editing = null; s.query = ""; s.found = []; return true; }
@@ -202,7 +204,7 @@ export const away = (p: P.Place): string => (s.fix ? meters(dist(s.fix.at, p.at)
 export { minutes, meters, clock };
 
 /* ---- snow ---- */
-const height = (m: number) => `${m.toLocaleString(lang() === "de" ? "de-DE" : "en-US")} m`;
+export const height = (m: number) => `${m.toLocaleString(lang() === "de" ? "de-DE" : "en-US")} m`;
 export const toggleSnow = () => { s.snow = !s.snow; keep("snow", s.snow); };
 export const snowShort = () => { const x = s.snowSeen; return x === "looking" ? "…" : !x ? "?" : x.line === Infinity ? t("snowNoneShort") : x.line === -Infinity ? t("snowValley") : height(x.line); };
 export function snowText(): string {
@@ -213,7 +215,7 @@ export function snowText(): string {
 
 /* ---- weather ---- */
 export const toggleWeather = () => { s.weather = !s.weather; keep("weather", s.weather); lookAhead(); };
-const hourText = (ms: number) => (new Date(ms).toDateString() === new Date().toDateString() ? "" : new Date(ms).toLocaleDateString(lang() === "de" ? "de-DE" : "en-US", { weekday: "short" }) + " ") + clock(ms);
+export const hourText = (ms: number) => (new Date(ms).toDateString() === new Date().toDateString() ? "" : new Date(ms).toLocaleDateString(lang() === "de" ? "de-DE" : "en-US", { weekday: "short" }) + " ") + clock(ms);
 export const weatherShort = () => { const w = s.sky; return w ? `${w.hour === null ? "" : hourText(w.hour) + " "}${w.temp}° ${t("sky." + w.sky)}` : "…"; };
 export function weatherText(): string {
   const w = s.sky; if (s.zoom < 8) return t("snowCloser"); if (!w) return t("weatherNone");

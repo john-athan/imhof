@@ -1,6 +1,7 @@
 <script lang="ts">
   import { t } from "../shared/i18n";
   import { onMount } from "svelte";
+  import { around } from "./lib/around.svelte";
   import Icon from "./components/Icon.svelte"; import Sheet from "./components/Sheet.svelte"; import Search from "./components/Search.svelte"; import Home from "./components/Home.svelte"; import Row from "./components/Row.svelte"; import PlaceCard from "./components/PlaceCard.svelte"; import RoutePanel from "./components/RoutePanel.svelte"; import Steps from "./components/Steps.svelte"; import Guide from "./components/Guide.svelte"; import Layers from "./components/Layers.svelte"; import Areas from "./components/Areas.svelte";
   import { s, go, home, toggleSaved } from "./lib/state.svelte"; import * as A from "./lib/actions"; import * as C from "./map/controller"; import * as N from "./lib/native"; import { getRegion } from "./lib/routing";
   import { PALETTES } from "../shared/light"; import { CREDITS } from "../shared/sources";
@@ -41,7 +42,7 @@
   <Sheet peek={s.view === "home" ? 136 : s.view === "place" ? 150 : 96}>
     {#snippet head()}
       {#if searching}<Search />
-      {:else}<div class="title">{#if s.view === "place" && s.place}<div><h1>{s.place.name}</h1><p>{[s.place.kind, A.away(s.place) && t("away", { d: A.away(s.place) })].filter(Boolean).join(", ")}</p></div>{:else}<div><h1>{title}</h1></div>{/if}<button class="x" aria-label={t("close")} onclick={() => A.back()}><Icon name="close" size={21} /></button></div>{/if}
+      {:else}<div class="title">{#if s.view === "place" && s.place}<div><h1>{s.place.name}</h1><p>{[(s.place.name === t("point.marked") && around.where?.area) || s.place.kind, A.away(s.place) && t("away", { d: A.away(s.place) })].filter(Boolean).join(", ")}</p></div>{:else}<div><h1>{title}</h1></div>{/if}<button class="x" aria-label={t("close")} onclick={() => A.back()}><Icon name="close" size={21} /></button></div>{/if}
     {/snippet}
     {#if s.editing !== null || s.view === "home" || (s.view === "results" && s.typing)}<Home />
     {:else if s.view === "results"}{#each s.found as p (p.id)}<Row {p} onpick={() => A.open(p)} />{/each}{#if s.searchError}<p class="note">{s.searchError}</p>{/if}

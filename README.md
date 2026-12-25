@@ -40,12 +40,12 @@ No account, no analytics, no ads, no Google services. Your position is read on t
 | tiles.mapterhorn.com | terrain tiles of that area | relief, 3D, contour lines |
 | wmtsod1.bayernwolke.de, tiles.maps.eox.at | image tiles of that area, when the layer is on | aerial and satellite layers |
 | gibs.earthdata.nasa.gov (NASA) | the snow picture tiles of the region you look at, unless the snow line is off | snow line |
-| api.open-meteo.com | 25 points across the area you look at and up to 12 along a walk or ride, unless the weather is off | weather now and at the hour you start |
+| api.open-meteo.com | a place you open and the lowest ground near it, unless the weather is off; 25 points across the area you look at and up to 12 along a walk or ride, unless the weather is off | weather now and at the hour you start |
 | photon.komoot.io | the search text; coordinates of a tapped place | search, place lookup |
-| nominatim.openstreetmap.org | the OSM id of a place | place details |
+| nominatim.openstreetmap.org | the OSM id of a place; coordinates of a point you mark | place details, where a point is |
 | valhalla1.openstreetmap.de (FOSSGIS) | start, end and mode of a route | routes |
 | api.transitous.org | start and end of a trip, a stop | public transport, departures |
-| wikidata.org, wikipedia.org, commons.wikimedia.org | the wikidata id or file name of a place | texts and photos |
+| wikidata.org, wikipedia.org, commons.wikimedia.org | the wikidata id or file name of a place; coordinates of a place you open | texts, articles and photos nearby |
 
 Each host also sees your IP address and the app's user agent, as any web request does. The app asks for the location permission only when you ask it to show or follow your position. The permissions it declares: internet, network state, coarse and fine location, a foreground service of type location and notifications (guiding with the screen off), wake lock, vibrate. All hosts are listed in [`app/shared/sources.ts`](app/shared/sources.ts) and in the Content-Security-Policy of [`app/client/index.html`](app/client/index.html), which blocks every other one.
 

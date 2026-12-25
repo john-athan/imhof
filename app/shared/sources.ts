@@ -13,6 +13,7 @@ export const SRC = {
   transit: "https://api.transitous.org/api",
   wikidata: "https://www.wikidata.org/w/api.php",
   wikipedia: "https://{lang}.wikipedia.org/api/rest_v1/page/summary/",
+  commons: "https://commons.wikimedia.org/w/api.php",
   commonsFile: "https://commons.wikimedia.org/wiki/Special:FilePath/",
 };
 export const CREDITS: { id: string; url: string }[] = [

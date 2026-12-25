@@ -40,11 +40,11 @@ export async function category(tags: string[], at: Pt, radiusKm: number, signal?
   const all = new Map(((await r.json()).features as any[]).map(fromPhoton).map(p => [p.id, p])); // one object can match two tags
   return [...all.values()].sort((a, b) => dist(at, a.at) - dist(at, b.at));
 }
-export const atPoint = (at: Pt): Place => ({ id: `p${at[0].toFixed(6)},${at[1].toFixed(6)}`, name: "Markierter Punkt", kind: "Punkt", address: `${at[1].toFixed(5)}, ${at[0].toFixed(5)}`, at });
+export const atPoint = (at: Pt): Place => ({ id: `p${at[0].toFixed(6)},${at[1].toFixed(6)}`, name: t("point.marked"), kind: t("point.kind"), address: `${at[1].toFixed(5)}, ${at[0].toFixed(5)}`, at });
 /** A dropped pin takes the name of the nearest address, if one is near. */
 export async function nearest(at: Pt, f: F = fetch): Promise<Place> {
   const p = atPoint(at);
-  try { const r = await f(`${SRC.photon}/reverse?lon=${at[0].toFixed(6)}&lat=${at[1].toFixed(6)}&lang=${lang()}&limit=1&layer=house&layer=street`); const x = (await r.json()).features?.[0]; if (!x) return p; const q = fromPhoton(x); return dist(at, q.at) < 80 ? { ...p, name: [x.properties.street ?? q.name, x.properties.housenumber].filter(Boolean).join(" "), kind: "Adresse", address: [x.properties.postcode, x.properties.city].filter(Boolean).join(" ") } : p; } catch { return p; }
+  try { const r = await f(`${SRC.photon}/reverse?lon=${at[0].toFixed(6)}&lat=${at[1].toFixed(6)}&lang=${lang()}&limit=1&layer=house&layer=street`); const x = (await r.json()).features?.[0]; if (!x) return p; const q = fromPhoton(x); return dist(at, q.at) < 80 ? { ...p, name: [x.properties.street ?? q.name, x.properties.housenumber].filter(Boolean).join(" "), kind: t("kind.address"), address: [x.properties.postcode, x.properties.city].filter(Boolean).join(" ") } : p; } catch { return p; }
 }
 /** Planetiler writes the OSM id into a tile feature's id: id * 10 + 1 node, 2 way, 3 relation. */
 export const osmOfTile = (id: unknown): string | undefined => { const n = Number(id), t = ["", "N", "W", "R"][n % 10]; return Number.isSafeInteger(n) && n > 10 && t ? t + Math.floor(n / 10) : undefined; };

@@ -1,12 +1,13 @@
 <script lang="ts">
   import { t, locale } from "../../shared/i18n";
-  import Icon from "./Icon.svelte"; import { s, isSaved, toggleSaved, keep, toast } from "../lib/state.svelte"; import * as A from "../lib/actions"; import * as N from "../lib/native"; import { stateAt, week } from "../../shared/hours"; import { modeColor } from "../../shared/routes";
+  import Icon from "./Icon.svelte"; import { s, isSaved, toggleSaved, keep, toast } from "../lib/state.svelte"; import * as A from "../lib/actions"; import * as N from "../lib/native"; import { stateAt, week } from "../../shared/hours"; import { modeColor } from "../../shared/routes"; import Around from "./Around.svelte";
   const p = $derived(s.place!), d = $derived(s.details), now = new Date();
   const st = $derived(d?.hours ? stateAt(d.hours, now) : null), days = $derived(d?.hours ? week(d.hours, now) : null);
   let openHours = $state(false), more = $state(false), noPic = $state(false);
   $effect(() => { p.id; openHours = false; more = false; noPic = false; });
   const when = (x: Date | null) => !x ? "" : x.toDateString() === now.toDateString() ? A.clock(x) : `${x.toLocaleDateString(locale(), { weekday: "short" })} ${A.clock(x)}`;
   const facts = $derived([d?.cuisine && d.cuisine.replaceAll("_", " ").split(";").join(", "), d?.diet?.join(", "), d?.outdoor && t("outdoor"), d?.wheelchair === "yes" && t("wheelchair"), d?.wheelchair === "limited" && t("wheelchairLimited"), d?.fee === "no" && t("free"), d?.stars && t("stars", { n: d.stars }), d?.capacity && t("seats", { n: d.capacity }), d?.operator].filter(Boolean) as string[]);
+  const coords = $derived(`${p.at[1].toFixed(5)}, ${p.at[0].toFixed(5)}`), address = $derived([p.address, d?.address].find(a => a && a !== coords));
   const setAs = (k: "home" | "work") => { s[k] = JSON.parse(JSON.stringify(p)); keep(k, s[k]); toast(k === "home" ? t("setHomeToast") : t("setWorkToast")); };
 </script>
 <div class="acts">
@@ -27,7 +28,8 @@
 {/if}
 {#if d?.text}<p class="story" class:more>{d.text}</p><div class="sub">{#if d.text.length > 180 && !more}<button onclick={() => (more = true)}>{t("more")}</button>{/if}{#if d.wiki}<button onclick={() => N.openUrl(d!.wiki!)}>{t("wikipedia")}</button>{/if}</div>{/if}
 {#if facts.length}<p class="facts">{#each facts as f}<span>{f}</span>{/each}</p>{/if}
-<div class="line"><Icon name="pin" /><span>{p.address || d?.address || ""}<small>{p.at[1].toFixed(5)}, {p.at[0].toFixed(5)}{d?.ele ? `, ${Math.round(Number(d.ele))} m` : ""}</small></span></div>
+<div class="line"><Icon name="pin" /><span>{#if address}{address}<small>{coords}</small>{:else}{coords}{/if}</span></div>
+<Around />
 {#if s.detailsLoading && p.osm}<p class="note">{t("loadingDetails")}</p>{/if}
 <div class="sub wide"><button onclick={() => setAs("home")}>{t("setHome")}</button><button onclick={() => setAs("work")}>{t("setWork")}</button><button onclick={A.park}>{t("parkedHere")}</button></div>
 <style>

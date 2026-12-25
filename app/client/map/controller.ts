@@ -14,6 +14,8 @@ import type { Pt } from "../../shared/geo";
 import type { Route } from "../../shared/routes";
 import { modeColor } from "../../shared/routes";
 import type { Place } from "../../shared/places";
+import type { Photo } from "../../shared/point";
+import { nameKeys } from "../../shared/i18n";
 import type { Snow } from "../../shared/snow";
 
 declare const __MAP_WORKER__: string;
@@ -140,6 +142,24 @@ export function setPin(at: Pt | null) { pin?.remove(); pin = null; pinAt = at; i
 function repaintMarkers() { if (pinAt) setPin(pinAt); }
 export function setResults(list: Place[], icon: string, color: string) {
   results.forEach(m => m.remove()); results = list.map((p, i) => { const d = el("hit", `<svg viewBox="0 0 15 15" aria-hidden="true"><path d="${icon}"/></svg>`); d.style.setProperty("--c", color); d.title = p.name; d.style.zIndex = String(100 - i); d.addEventListener("click", e => { e.stopPropagation(); events.tapResult(p); }); return new Marker({ element: d }).setLngLat(p.at).addTo(map); });
+}
+/** Photos stand on the map where they were taken. Where two would overlap the nearer one to the point wins, the other waits as a dot. */
+let shots: { m: Marker; at: Pt }[] = [], thinning = 0;
+export function setPhotos(list: Photo[], open: (i: number) => void) {
+  shots.forEach(x => x.m.remove()); map?.off("zoom", thinSoon); map?.off("moveend", thinSoon);
+  shots = list.map((p, i) => { const d = document.createElement("button"); d.className = "shot"; d.setAttribute("aria-label", p.title); d.append(Object.assign(new Image(), { src: p.thumb, alt: "", loading: "lazy", draggable: false })); d.style.zIndex = String(60 - i); d.addEventListener("click", e => { e.stopPropagation(); open(i); }); return { m: new Marker({ element: d, anchor: "bottom" }).setLngLat(p.at).addTo(map), at: p.at }; });
+  if (list.length) { map.on("zoom", thinSoon); map.on("moveend", thinSoon); thin(); }
+}
+const thinSoon = () => { if (!thinning) thinning = requestAnimationFrame(() => { thinning = 0; thin(); }); };
+function thin() {
+  const taken: { x: number; y: number }[] = pinAt ? [map.project(pinAt)] : [];
+  for (const { m, at } of shots) { const p = map.project(at), free = taken.every(q => Math.abs(q.x - p.x) > 58 || Math.abs(q.y - p.y) > 60); if (free) taken.push(p); m.getElement().classList.toggle("dot", !free); }
+}
+export const flyTo = (at: Pt) => show(at, Math.max(map.getZoom(), 15));
+/** What the map paints under a point: kinds of ground, and the names of protected areas. */
+export function coverAt(at: Pt): { kinds: string[]; parks: string[] } {
+  const f = map.queryRenderedFeatures(map.project(at), { layers: ["cover", "use", "park", "water"].filter(l => map.getLayer(l)) }), name = (q: any) => nameKeys().map(k => q[k]).find(Boolean);
+  return { kinds: [...new Set(f.filter(x => x.sourceLayer !== "park").map(x => (x.sourceLayer === "water" ? "water" : String(x.properties.class))))], parks: [...new Set(f.filter(x => x.sourceLayer === "park").map(x => name(x.properties)).filter(Boolean))] };
 }
 export function setEnds(list: { at: Pt; label: string; last: boolean }[]) { ends.forEach(m => m.remove()); ends = list.map(e => new Marker({ element: el("end" + (e.last ? " last" : ""), e.label), anchor: "center" }).setLngLat(e.at).addTo(map)); }
 

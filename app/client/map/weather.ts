@@ -2,6 +2,8 @@
 import { SRC } from "../../shared/sources";
 import { AIR, decks, FIELDS, hourOf, weather, type Answer, type Deck, type Values, type Weather } from "../../shared/weather";
 import { AHEAD, type Hours, type Spot } from "../../shared/ahead";
+import { air, DAYS, days, POINT, type Air, type Day } from "../../shared/point";
+import type { Pt } from "../../shared/geo";
 
 /** Points along a side: of the grid for rain and snow, and of the coarser one for the clouds, which asks for many levels. */
 export const GRID = 5, DECKS = 3;
@@ -22,6 +24,13 @@ export async function weatherOver(x: number, y: number, side: number, hour: numb
   };
   const [ground, air] = await Promise.all([grid(GRID, FIELDS), grid(DECKS, AIR)]);
   return { ...weather(ground), decks: air.map(a => decks(a.current, a.elevation)), x, y, side, at: Date.now(), hour };
+}
+/** The air at one point and its height, with the lowest ground close by for the clouds that lie there; and the next days. */
+export async function weatherAt(at: Pt, e: number, low: { at: Pt; e: number }, hour: number | null, signal: AbortSignal): Promise<{ air: Air; days: Day[] }> {
+  const place = `latitude=${at[1].toFixed(4)},${low.at[1].toFixed(4)}&longitude=${at[0].toFixed(4)},${low.at[0].toFixed(4)}&elevation=${Math.round(e)},${Math.round(low.e)}`, fields = `${POINT},${AIR}`;
+  const [now, next] = await Promise.all([ask(`${place}&${hour === null ? `current=${[...new Set(fields.split(","))]}` : `hourly=${[...new Set(fields.split(","))]}&start_hour=${iso(hour)}&end_hour=${iso(hour)}`}`, signal), ask(`latitude=${at[1].toFixed(4)}&longitude=${at[0].toFixed(4)}&elevation=${Math.round(e)}&daily=${DAYS}&timezone=auto&forecast_days=4`, signal)]);
+  const [v, l] = now.map(a => (hour === null ? a.current : hourOf(a.hourly, 0)) as Values);
+  return { air: air(v, e, { e: low.e, v: l }), days: days(next[0].daily) };
 }
 export async function weatherAlong(spots: Spot[], signal: AbortSignal): Promise<Hours[]> {
   const H = 3600000, from = Math.floor(spots[0].at / H) * H, to = Math.ceil(spots[spots.length - 1].at / H) * H;
