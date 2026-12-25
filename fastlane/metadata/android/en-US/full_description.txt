@@ -12,7 +12,7 @@ Imhof is a map for Android without Google, drawn after the Swiss relief maps of 
 
 <b>What it needs, honestly</b>
 
-There is no Imhof server. The app talks straight to open services run by communities and public bodies: OpenFreeMap (map tiles from OpenStreetMap), Mapterhorn (terrain), Photon and Nominatim (search and address lookup), Valhalla hosted by FOSSGIS e. V. (routes), Transitous (public transport), Wikidata, Wikipedia and Wikimedia Commons (place texts and photos), the Bavarian surveying office for aerial imagery, and NASA for the snow line when it is switched on. Those servers see what you ask them: the search text, the map area you look at, the coordinates of a place you tap, the start and end of a route.
+There is no Imhof server. The app talks straight to open services run by communities and public bodies: OpenFreeMap (map tiles from OpenStreetMap), Mapterhorn (terrain), Photon and Nominatim (search and address lookup), Valhalla hosted by FOSSGIS e. V. (routes), Transitous (public transport), Wikidata, Wikipedia and Wikimedia Commons (place texts and photos), the Bavarian surveying office for aerial imagery, and NASA for the snow line. Those servers see what you ask them: the search text, the map area you look at, the coordinates of a place you tap, the start and end of a route.
 
 No account, no ads, no analytics, no Google services. Your position is read on the phone, to show you on the map and to guide you. It leaves the phone only when you use it as the start of a route or look up a place around you, like with any route planner. Saved places and history stay on the device and are not part of Android backup.
 

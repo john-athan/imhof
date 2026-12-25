@@ -182,7 +182,8 @@ export { minutes, meters, clock };
 
 /* ---- snow ---- */
 const height = (m: number) => `${m.toLocaleString(lang() === "de" ? "de-DE" : "en-US")} m`;
-export const snowShort = () => { const x = s.snowSeen; return !x || x === "looking" ? "" : x.line === Infinity ? t("snowNoneShort") : x.line === -Infinity ? t("snowValley") : height(x.line); };
+export const toggleSnow = () => { s.snow = !s.snow; keep("snow", s.snow); };
+export const snowShort = () => { const x = s.snowSeen; return x === "looking" ? "…" : !x ? "?" : x.line === Infinity ? t("snowNoneShort") : x.line === -Infinity ? t("snowValley") : height(x.line); };
 export function snowText(): string {
   const x = s.snowSeen; if (x === "looking") return t("snowLooking"); if (s.zoom < 8) return t("snowCloser"); if (!x) return t("snowCloudy");
   const when = x.days < 1 ? t("seenToday") : x.days < 2 ? t("seenYesterday") : t("seenDays", { n: x.days });

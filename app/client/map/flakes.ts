@@ -3,7 +3,7 @@
 // the ground under each one is, and below the snow line none is drawn. The mountains hide what falls behind them.
 import type { CustomLayerInterface, CustomRenderMethodInput, Map as M } from "maplibre-gl";
 
-const COUNT = 15000, MAP = 384, EXTENT = 8192, FRAME = 33;
+const MAX = 45000, MAP = 384, EXTENT = 8192, FRAME = 33;
 const VERT = (prelude: string, define: string) => `#version 300 es
 precision highp float;
 ${prelude}
@@ -29,11 +29,10 @@ void main() {
 }`;
 const FRAG = `#version 300 es
 precision mediump float;
-in float v_alpha; in float v_depth; uniform vec3 u_rim; out vec4 color;
+in float v_alpha; in float v_depth; uniform vec3 u_rim; uniform float u_shade; out vec4 color;
 void main() {
-  float d = length(gl_PointCoord - .5) * 2.; if (d > 1.) discard;
-  // a soft white grain in a faint cool shade, so that it also shows on white ground
-  float grain = 1. - smoothstep(.3, .62, d), shade = (1. - smoothstep(.35, 1., d)) * .62, fade = v_alpha * mix(.5, 1., v_depth);
+  // a white grain, lit from the upper left like the relief, over its own cool shade: so it also shows on white ground
+  float grain = 1. - smoothstep(.36, .62, length(gl_PointCoord - vec2(.46, .45)) * 2.), shade = (1. - smoothstep(.3, .9, length(gl_PointCoord - vec2(.53, .55)) * 2.)) * u_shade, fade = v_alpha * mix(.5, 1., v_depth);
   float a = grain + shade * (1. - grain);
   color = vec4(mix(u_rim, vec3(1.), grain / max(a, .001)) * a, a) * fade;
 }`;
@@ -62,7 +61,7 @@ export function flakes(state: () => State): CustomLayerInterface {
     id: "x-flakes", type: "custom", renderingMode: "3d",
     onAdd(m, g) {
       map = m; gl = g as WebGL2RenderingContext; ready = !!(gl.getExtension("EXT_color_buffer_float") || gl.getExtension("EXT_color_buffer_half_float"));
-      const d = new Float32Array(COUNT * 4).map(() => Math.random());
+      const d = new Float32Array(MAX * 4).map(() => Math.random());
       vao = gl.createVertexArray()!; seeds = gl.createBuffer()!; gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, seeds); gl.bufferData(gl.ARRAY_BUFFER, d, gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0); gl.bindVertexArray(null);
       ground = gl.createTexture()!; gl.bindTexture(gl.TEXTURE_2D, ground); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, MAP, MAP, 0, gl.RGBA, gl.HALF_FLOAT, null);
       for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
@@ -86,14 +85,15 @@ export function flakes(state: () => State): CustomLayerInterface {
       gl.uniform4f(at("u_area"), X(area[0]), Y(area[3]), 1 / (X(area[2]) - X(area[0])), 1 / (Y(area[3]) - Y(area[1])));
       gl.uniform2f(at("u_center"), X(v.x), Y(v.y)); gl.uniform1f(at("u_time"), performance.now() / 1000 % 3600);
       gl.uniform1f(at("u_line"), Math.max(-1e4, s.line) * s.exaggeration); gl.uniform1f(at("u_soft"), 60 * s.exaggeration);
-      gl.uniform1f(at("u_size"), 4.6 * map.getPixelRatio()); gl.uniform3fv(at("u_rim"), s.night ? [.62, .72, .9] : [.42, .5, .78]);
+      gl.uniform1f(at("u_size"), 6.2 * map.getPixelRatio()); gl.uniform1f(at("u_shade"), s.night ? .4 : .6); gl.uniform3fv(at("u_rim"), s.night ? [.62, .72, .9] : [.42, .47, .68]);
       gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.enable(gl.DEPTH_TEST); gl.depthMask(false);
       // two boxes, one twice as wide: while zooming the one hands over to the other, so no flake changes its place
-      const f = v.z - Math.floor(v.z), tilt = Math.min(1, (map.getPitch() - 18) / 20);
+      // as dense on a wide screen as on a phone
+      const count = Math.min(MAX, Math.round(17000 * (Math.max(v.el.clientWidth, v.el.clientHeight) / 900) ** 2)), f = v.z - Math.floor(v.z), tilt = Math.min(1, (map.getPitch() - 18) / 20);
       for (const [side, weight] of [[v.side, 1 - f], [v.side / 2, f]]) {
         if (weight < .02) continue;
         gl.uniform1f(at("u_box"), side * n * EXTENT); gl.uniform2f(at("u_wrap"), v.x / side % 1, v.y / side % 1); gl.uniform1f(at("u_weight"), weight * tilt);
-        gl.uniform1f(at("u_fall"), side * v.metres * .05); gl.drawArrays(gl.POINTS, 0, COUNT);
+        gl.uniform1f(at("u_fall"), side * v.metres * .05); gl.drawArrays(gl.POINTS, 0, count);
       }
       gl.depthMask(true); gl.bindVertexArray(null);
       if (!timer) timer = setTimeout(() => { timer = 0; map.triggerRepaint(); }, FRAME);

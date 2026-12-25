@@ -29,7 +29,7 @@
 {#if flying}<Guide />{:else}
   <div class="stack" class:wide={s.wide}>
     {#if !s.online}<span class="off">{t("offline")}</span>{/if}
-    {#if s.snow && s.zoom >= 8 && typeof s.snowSeen === "object" && s.snowSeen}<button class="snow" onclick={() => go("layers", "half")} aria-label={A.snowText()}>❄ {A.snowShort()}</button>{/if}
+    {#if s.zoom >= 8}<button class="snow" class:on={s.snow} aria-pressed={s.snow} aria-label={`${t("snow")}: ${s.snow ? A.snowText() : t("snowOff")}`} title={s.snow ? A.snowText() : t("snowHint")} onclick={A.toggleSnow}>❄{s.snow ? " " + A.snowShort() : ""}</button>{/if}
     <button aria-label={t("layers")} class:on={s.view === "layers"} onclick={() => (s.view === "layers" ? home() : go("layers", "half"))}><Icon name="layers" /></button>
     <button aria-label={t("tilt")} onclick={C.tilt}><Icon name="mountain" /></button>
     {#if Math.abs(s.bearing) > 1 || s.pitch > 3}<button aria-label={t("north")} onclick={C.north}><svg width="26" height="26" viewBox="0 0 26 26" style:transform={`rotate(${-s.bearing}deg) rotateX(${Math.min(55, s.pitch)}deg)`} aria-hidden="true"><path d="M13 2 17 13H9Z" fill="#d23b2f" /><path d="M13 24 9 13h8Z" fill="currentColor" opacity=".45" /></svg></button>{/if}
@@ -61,7 +61,7 @@
   .stack{position:fixed;z-index:10;right:12px;top:calc(12px + var(--st,env(safe-area-inset-top)));display:grid;gap:10px;justify-items:end}
   .stack button,.me{width:50px;height:50px;border-radius:50%;border:0;background:var(--paper);display:grid;place-items:center;color:var(--ink);box-shadow:0 2px 14px rgb(var(--shadow)/.2)}
   .stack .on,.me.on{color:var(--accent)}
-  .stack .snow{width:auto;height:auto;border-radius:999px;padding:8px 13px;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
+  .stack .snow{width:auto;min-width:50px;height:50px;border-radius:999px;padding:0 15px;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
   .off{background:var(--ink);color:var(--paper);border-radius:999px;padding:6px 13px;font-size:14px;font-weight:600}
   .me{position:fixed;z-index:10;right:12px;bottom:calc(var(--sheet) + 14px);transition:bottom .34s cubic-bezier(.2,.85,.25,1),opacity .2s}.me.wide{bottom:34px}.hide{opacity:0;pointer-events:none}
   .again{position:fixed;z-index:10;left:50%;transform:translateX(-50%);top:calc(16px + var(--st,env(safe-area-inset-top)));border:0;border-radius:999px;background:var(--paper);color:var(--accent);font-weight:600;padding:12px 20px;box-shadow:0 2px 14px rgb(var(--shadow)/.2)}
