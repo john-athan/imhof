@@ -17,19 +17,6 @@ updates:
         patterns: ["*"]
         update-types: ["major", "minor", "patch"]
 
-  - package-ecosystem: "gradle"
-    directory: "/android"
-    schedule:
-      interval: "weekly"
-      day: "sunday"
-      time: "06:00"
-      timezone: "Europe/Berlin"
-    open-pull-requests-limit: 1
-    groups:
-      gradle:
-        patterns: ["*"]
-        update-types: ["major", "minor", "patch"]
-
   - package-ecosystem: "bun"
     directory: "/app"
     schedule:
@@ -40,5 +27,18 @@ updates:
     open-pull-requests-limit: 1
     groups:
       bun:
+        patterns: ["*"]
+        update-types: ["major", "minor", "patch"]
+
+  - package-ecosystem: "gradle"
+    directory: "/android"
+    schedule:
+      interval: "weekly"
+      day: "sunday"
+      time: "06:00"
+      timezone: "Europe/Berlin"
+    open-pull-requests-limit: 1
+    groups:
+      gradle:
         patterns: ["*"]
         update-types: ["major", "minor", "patch"]
