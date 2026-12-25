@@ -8,7 +8,7 @@ import { bucket, clips, turnOf } from "../shared/voice";
 import { climb, fromValhalla, refusal, type Route } from "../shared/routes";
 import { contours, encodeTile } from "../client/map/contour";
 import { sweep, throwOf } from "../client/map/shadows";
-import { areaTiles, keyOf } from "../client/map/tiles-math";
+import { areaTiles, keyOf, tileCount } from "../client/map/tiles-math";
 
 test("sun: noon over Lake Bled at the solstices, and night", () => {
   const s = sun(new Date("2026-06-21T11:05:00Z"), 46.368, 14.115);
@@ -88,6 +88,24 @@ test("shadows fall away from the sun, longer when it is low", () => {
   expect(throwOf({ altitude: 1, azimuth: 100 }, 20)).toBeNull();
   expect(sweep([[0, 0], [1, 0], [1, 1], [0, 1], [0, 0]], 0, 2).length).toBe(3);
 });
+test("offline map estimates stay small at world zoom and wrap longitudes across the date line", () => {
+  expect(tileCount([-180,-85,180,85])).toBeGreaterThan(300_000_000);
+  expect(()=>areaTiles([-180,-85,180,85], "v", "d")).toThrow(RangeError);
+  expect(tileCount([0,5,10,3])).toBe(Infinity);
+  expect(tileCount([NaN,0,1,1])).toBe(Infinity);
+  for (const box of [[13.95,46.3,14.25,46.5],[179.99,48,180.01,48.02],[179.99,48,-179.99,48.02],[-180.01,48,-179.99,48.02]]) {
+    const b = box as [number,number,number,number];
+    const tiles = areaTiles(b, "v/{z}/{x}/{y}", "d/{z}/{x}/{y}");
+    expect(tileCount(b)).toBe(tiles.length);
+    expect(tiles.length).toBe(new Set(tiles).size);
+    expect(tiles.some(url=>url.includes("/14/"))).toBe(true);
+    expect(tiles.every(url=>{
+      const [,z,x,y] = url.split("/").map(Number);
+      return x >= 0 && x < 2 ** z && y >= 0 && y < 2 ** z;
+    })).toBe(true);
+  }
+});
+
 test("saved areas: whole pyramid, build date ignored", () => {
   const t = areaTiles([13.95, 46.3, 14.25, 46.5], "https://x/planet/20261122_pt/{z}/{x}/{y}.pbf", "https://d/{z}/{x}/{y}.webp");
   expect(t.filter(u => u.includes("/14/")).length).toBeGreaterThan(150); expect(t[0]).toContain("/0/0/0.pbf");

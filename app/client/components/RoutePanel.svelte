@@ -1,5 +1,6 @@
 <script lang="ts">
   import { t, locale } from "../../shared/i18n";
+  import JourneyTime from "./JourneyTime.svelte";
   import Icon from "./Icon.svelte"; import Profile from "./Profile.svelte"; import Conditions from "./Conditions.svelte"; import { s, go, keep } from "../lib/state.svelte"; import * as A from "../lib/actions"; import { climb, modeColor, type Mode, type Route } from "../../shared/routes";
   const MODES: Mode[] = ["auto", "transit", "bicycle", "pedestrian"];
   const r = $derived(s.routes[s.chosen]), c = $derived(s.profile ? climb(s.profile) : null);
@@ -14,11 +15,12 @@
   <div class="side"><button aria-label={t("swapEnds")} onclick={A.swap}><Icon name="swap" size={20} /></button>{#if s.mode !== "transit" && s.stops.length < 6}<button aria-label={t("addStop")} onclick={A.addStop}><Icon name="plus" size={20} /></button>{/if}</div>
 </div>
 <div class="modes" role="tablist">{#each MODES as m}<button role="tab" aria-selected={s.mode === m} class:on={s.mode === m} onclick={() => A.setMode(m)}><Icon name={m} size={23} />{t("mode." + m)}</button>{/each}</div>
-{#if s.mode === "transit"}
+<JourneyTime route={r} />
+{#if s.mode === "transit" && !s.arrival}
   <div class="when"><button class:on={!s.when} onclick={() => { s.when = null; s.arrive = false; A.plan(); }}>{t("now")}</button><button class:on={!!s.when && !s.arrive} onclick={() => { s.when ??= new Date(Date.now() + 600000); s.arrive = false; A.plan(); }}>{t("depart")}</button><button class:on={s.arrive} onclick={() => { s.when ??= new Date(Date.now() + 3600000); s.arrive = true; A.plan(); }}>{t("arrive")}</button>{#if s.when}<input type="datetime-local" value={day(s.when)} onchange={e => { const d = new Date(e.currentTarget.value); if (!isNaN(d.getTime())) { s.when = d; A.plan(); } }} />{/if}</div>
 {:else if s.mode === "auto"}
   <div class="when">{#each ["motorway", "toll", "ferry"] as k}<button class:on={s.avoid[k as "toll"]} aria-pressed={!!s.avoid[k as "toll"]} onclick={() => avoid(k as "toll")}>{s.avoid[k as "toll"] ? t("without") : t("withh")} {t("avoid." + k)}</button>{/each}</div>
-{:else if s.weather}
+{:else if s.weather && !s.arrival}
   <div class="when"><button class:on={!s.when} onclick={() => A.leave(null)}>{t("now")}</button><button class:on={!!s.when} onclick={() => { if (!s.when) A.leave(new Date(Math.ceil((Date.now() + 1) / 3600000) * 3600000)); }}>{t("depart")}</button>{#if s.when}<input type="datetime-local" aria-label={t("depart")} value={day(s.when)} min={day(new Date())} max={day(new Date(Date.now() + 14 * 86400000))} onchange={e => { const d = new Date(e.currentTarget.value); if (!isNaN(d.getTime())) A.leave(d); }} />{/if}</div>
 {/if}
 {#if s.routing}<div class="wait"><span></span><span></span></div>

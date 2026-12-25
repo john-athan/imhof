@@ -34,7 +34,7 @@ class MainActivity : Activity(), SensorEventListener {
     private lateinit var web: WebView
     private lateinit var locator: Locator
     private lateinit var voice: Voice
-    @Volatile private var link = "" // read on a WebView thread by Bridge.intent
+    private val links = PendingLink()
     private var guiding = false
     private var headingOn = false
     private var lastHeading = 0L
@@ -80,11 +80,15 @@ class MainActivity : Activity(), SensorEventListener {
             Intent.ACTION_SEND -> i.getStringExtra(Intent.EXTRA_TEXT)?.let(Links::fromText)
             else -> null
         } ?: return
-        if (!Links.isShort(raw)) return hand(raw)
-        thread { val u = runCatching { Links.expand(raw) }.getOrDefault(raw); runOnUiThread { hand(u) } }
+        val ticket = links.begin()
+        if (!Links.isShort(raw)) return hand(ticket, raw)
+        thread { val u = runCatching { Links.expand(raw) }.getOrDefault(raw); runOnUiThread { hand(ticket, u) } }
     }
     /** The page may not be there yet: then it asks for the link itself (Bridge.intent). */
-    private fun hand(uri: String) { link = uri; js("if(window.imhof&&window.__map){ImhofShell.intent();imhof.link(${JSONObject.quote(uri)})}") }
+    private fun hand(ticket: Any, uri: String) {
+        if (isDestroyed || !links.offer(ticket, uri)) return
+        js("if(window.imhof&&window.__map){const link=ImhofShell.intent();if(link)imhof.link(link)}")
+    }
 
     /** The sensor listener is the activity itself, so it must be gone before the activity is. */
     private fun compass(on: Boolean) {
@@ -137,7 +141,11 @@ class MainActivity : Activity(), SensorEventListener {
         override fun onRenderProcessGone(v: WebView, d: RenderProcessGoneDetail): Boolean { recreate(); return true }
     }
 
-    /** The page's file field: the region file for routes without net. */
+    /** Region data and place files are chosen explicitly in the system picker. */
+    private var exporting: ByteArray? = null
+    private fun reportExport(ok: Boolean) {
+        if (!isDestroyed) js("window.dispatchEvent(new CustomEvent('imhof-export',{detail:$ok}))")
+    }
     private var chosen: ValueCallback<Array<Uri>>? = null
     private inner class Chooser : WebChromeClient() {
         override fun onShowFileChooser(v: WebView, done: ValueCallback<Array<Uri>>, p: FileChooserParams): Boolean {
@@ -148,6 +156,17 @@ class MainActivity : Activity(), SensorEventListener {
     @Deprecated("the platform's own way without androidx")
     override fun onActivityResult(code: Int, result: Int, data: Intent?) {
         if (code == 3) { chosen?.onReceiveValue(if (result == RESULT_OK) data?.data?.let { arrayOf(it) } else null); chosen = null }
+        if (code == 4) {
+            val bytes = exporting
+            exporting = null
+            if (result != RESULT_OK) return
+            val uri = data?.data
+            if (bytes == null || uri == null || uri.scheme != "content") return reportExport(false)
+            thread {
+                val ok = runCatching { checkNotNull(contentResolver.openOutputStream(uri, "wt")).use { it.write(bytes) } }.isSuccess
+                runOnUiThread { reportExport(ok) }
+            }
+        }
     }
 
     private fun openOutside(url: String) {
@@ -173,8 +192,18 @@ class MainActivity : Activity(), SensorEventListener {
         @JavascriptInterface fun hush() = runOnUiThread { voice.hush() }
         @JavascriptInterface fun share(text: String) = runOnUiThread { startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null)) }
         @JavascriptInterface fun open(url: String) = runOnUiThread { openOutside(url) }
+        @JavascriptInterface fun exportPlaces(raw: String) {
+            val bytes = raw.toByteArray()
+            runOnUiThread {
+                if (exporting != null || bytes.size > 2 * 1024 * 1024) return@runOnUiThread reportExport(false)
+                exporting = bytes
+                val pick = Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                    .setType("application/geo+json").putExtra(Intent.EXTRA_TITLE, "Imhof.geojson")
+                runCatching { startActivityForResult(pick, 4) }.onFailure { exporting = null; reportExport(false) }
+            }
+        }
         /** The link the app was opened with, once. */
-        @JavascriptInterface fun intent(): String = link.also { link = "" }
+        @JavascriptInterface fun intent(): String = links.take()
         @JavascriptInterface fun light(dark: Boolean) = runOnUiThread {
             val m = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
             window.insetsController?.setSystemBarsAppearance(if (dark) 0 else m, m)

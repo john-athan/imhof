@@ -135,6 +135,11 @@ export function zoomBy(d: number) { map.easeTo({ zoom: map.getZoom() + d, durati
 export const center = (): Pt => { const c = map.getCenter(); return [c.lng, c.lat]; };
 export const radiusKm = (): number => { const b = map.getBounds(); return Math.min(25, b.getNorthEast().distanceTo(b.getSouthWest()) / 2000); };
 export const box = (): [number, number, number, number] => { const b = map.getBounds(); return [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()]; };
+export function watchBox(update: () => void) {
+  update();
+  map.on("moveend", update);
+  return () => { map.off("moveend", update); };
+}
 
 /* ---- markers ---- */
 const el = (cls: string, html = "") => { const d = document.createElement("div"); d.className = cls; d.innerHTML = html; return d; };

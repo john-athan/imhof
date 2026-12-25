@@ -9,6 +9,7 @@ import type { Area } from "../map/tiles-math";
 import type { Snow } from "../../shared/snow";
 import type { Field } from "../map/weather";
 import type { Ahead } from "../../shared/ahead";
+import type { Appointment } from "../../shared/links";
 
 export type View = "home" | "results" | "place" | "route" | "steps" | "guide" | "layers" | "saved" | "areas" | "about";
 export type Stop = { place: Place | null; me?: boolean };
@@ -16,6 +17,7 @@ const load = <T,>(k: string, d: T): T => { try { const v = localStorage.getItem(
 export const keep = (k: string, v: unknown) => localStorage.setItem("imhof." + k, JSON.stringify(v));
 
 export const s = $state({
+  appointment: null as Appointment | null, arrival: null as number | null, sharedPin: false,
   view: "home" as View, back: [] as View[], detent: "peek" as "peek" | "half" | "full",
   query: "", typing: false, searching: false, found: [] as Place[], searchError: "", category: null as string | null, dirty: false,
   place: null as Place | null, details: null as Details | null, departures: null as { stop: string; list: Departure[] } | null, detailsLoading: false,

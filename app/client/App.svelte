@@ -1,6 +1,8 @@
 <script lang="ts">
   import { t } from "../shared/i18n";
   import { onMount } from "svelte";
+  import PlaceFiles from "./components/PlaceFiles.svelte";
+  import Appointment from "./components/Appointment.svelte";
   import { around } from "./lib/around.svelte"; import Conditions from "./components/Conditions.svelte";
   import Icon from "./components/Icon.svelte"; import Sheet from "./components/Sheet.svelte"; import Search from "./components/Search.svelte"; import Home from "./components/Home.svelte"; import Row from "./components/Row.svelte"; import PlaceCard from "./components/PlaceCard.svelte"; import RoutePanel from "./components/RoutePanel.svelte"; import Steps from "./components/Steps.svelte"; import Guide from "./components/Guide.svelte"; import Layers from "./components/Layers.svelte"; import Areas from "./components/Areas.svelte";
   import { s, go, home, toggleSaved } from "./lib/state.svelte"; import * as A from "./lib/actions"; import * as C from "./map/controller"; import * as N from "./lib/native"; import { getRegion } from "./lib/routing";
@@ -27,6 +29,7 @@
 </script>
 
 <main bind:this={el} class="map"></main>
+{#if s.appointment}{#key s.appointment}<Appointment request={s.appointment} />{/key}{/if}
 {#if flying}<Guide />{:else}
   <div class="stack" class:wide={s.wide} class:tight={s.view === "route"}>
     {#if !s.online}<span class="off">{t("offline")}</span>{/if}
@@ -52,7 +55,7 @@
     {:else if s.view === "steps"}<Steps />
     {:else if s.view === "layers"}<Layers />
     {:else if s.view === "areas"}<Areas />
-    {:else if s.view === "saved"}{#each s.saved as p (p.id)}<Row {p} icon="star" onpick={() => A.open(p)} />{/each}{#if !s.saved.length}<p class="note">{t("savedNone")}</p>{/if}
+    {:else if s.view === "saved"}<PlaceFiles />{#each s.saved as p (p.id)}<Row {p} icon="star" onpick={() => A.open(p)} />{/each}
     {:else if s.view === "about"}<p class="note">{t("aboutNote")}</p><dl>{#each CREDITS as c}<dt>{t("credit." + c.id)}</dt><dd><button onclick={() => N.openUrl(c.url)}>{t("who." + c.id)}</button></dd>{/each}</dl>{/if}
   </Sheet>
 {/if}

@@ -25,6 +25,7 @@ Named after Eduard Imhof, who painted the Swiss relief maps. His rules are the s
 - Turn-by-turn guidance, also with the screen off. The voice is recorded, so no speech engine is needed.
 - Without net, routes by car, bike and foot are computed on the phone inside a saved region, rerouting included.
 - Offline areas, saved places, and links from other apps (`geo:`, `google.navigation:`, Google, Apple and OSM map links).
+- GeoJSON export and import for starred places, arrival planning from a calendar link and regional transfer estimates via Anzeiger.
 
 ## How it is built
 
@@ -32,7 +33,7 @@ Named after Eduard Imhof, who painted the Swiss relief maps. His rules are the s
 
 ## Privacy
 
-No account, no analytics, no ads, no Google services. Your position is read on the phone, to show you and to guide you; it leaves the phone only as the start of a route or a place lookup around you. Saved places and history stay on the device and are not part of Android backup. What each host receives:
+No account, no analytics, no ads, no Google services. Your position is read on the phone, to show you and to guide you. A route or a place lookup around you can send it to the relevant service. Android backup excludes saved places and history. You can explicitly export starred places. The table shows what each host receives.
 
 | Host | Receives | For |
 | --- | --- | --- |
@@ -44,7 +45,8 @@ No account, no analytics, no ads, no Google services. Your position is read on t
 | photon.komoot.io | the search text; coordinates of a tapped place | search, place lookup |
 | nominatim.openstreetmap.org | the OSM id of a place; coordinates of a point you mark | place details, where a point is |
 | valhalla1.openstreetmap.de (FOSSGIS) | start, end and mode of a route | routes |
-| api.transitous.org | start and end of a trip, a stop | public transport, departures |
+| api.transitous.org | start and end of a trip, optional time, a stop | public transport, departures |
+| xn--3n8h.kaleve.dev | boarding and destination stops and scheduled departure minute, only on tapping the Anzeiger link | regional trip reliability in the browser |
 | wikidata.org, wikipedia.org, commons.wikimedia.org | the wikidata id or file name of a place; coordinates of a place you open | texts, articles and photos nearby |
 
 Each host also sees your IP address and the app's user agent, as any web request does. The app asks for the location permission only when you ask it to show or follow your position. The permissions it declares: internet, network state, coarse and fine location, a foreground service of type location and notifications (guiding with the screen off), wake lock, vibrate. All hosts are listed in [`app/shared/sources.ts`](app/shared/sources.ts) and in the Content-Security-Policy of [`app/client/index.html`](app/client/index.html), which blocks every other one.
@@ -72,7 +74,27 @@ The weather is what the models of the national services say for the current quar
 
 Not possible with open data: live traffic, reviews, street-level imagery everywhere. Search and public transport need a connection, and so do routes outside a saved region.
 
-Saved places and history stay on the phone: they are not part of Android backup or device transfer, so a new phone starts empty.
+## Moving places to another phone
+
+In Saved places choose Export places, then choose a private location. The GeoJSON file contains plain-text names, addresses and coordinates. It leaves out history, offline maps and shortcuts for home, work and parking. A place independently starred is included. On the other phone choose Import places. Inspect the preview and confirm. Existing entries win on a repeated ID or matching name and coordinates. Imhof accepts UTF-8 GeoJSON point collections with up to 5,000 places and 2 MiB. An invalid collection leaves the list unchanged. Keep a separate copy before switching phones.
+
+For a move from Google Maps, unpack the export. Try a [Saved Places GeoJSON collection](https://github.com/purarue/google_takeout_parser/issues/20) or a [Google Saved CSV](https://developers.google.com/data-portability/schema-reference/save) with title and URL columns. Open one file at a time in Import places. The preview reads embedded points locally. It never follows links or uses the map centre as a pin. No ZIP or location history import. A Google entry with no position or a zero pair appears under unresolved places. Tap an entry to enter coordinates offline or explicitly send one search and the map area to Photon. Pick the right result, check the positions, then choose Add places. Back closes the lookup first. Unresolved rows are skipped when you confirm. Only the place name, address when available and position become part of the starred list. Retain the export for list membership, notes, tags, comments and other original details.
+
+## Before travelling offline
+
+The map and the route graph are separate downloads. Open **Offline maps**, zoom in on the area and save the view. Saving uses Photon to name the map from its centre. Oversize estimates need no tile downloads. The app can reuse tiles if you repeat an interrupted save. Pan to include the whole journey, including alternatives. A provider can have no data for part of the area.
+
+Use **Check offline** before leaving. This reads the saved map and terrain tiles locally and reports missing, unreadable or truncated entries. It also shows how many tiles had no data at download time. It does not check the accuracy, freshness or contents of the provider's data. Reconnect and use **Download missing tiles** to retry gaps in the saved area. Run the check again.
+
+Choose the matching `.imr` file for routing. Put the phone in airplane mode, reopen the app, check both ends of a route and calculate it. Star your destinations first. Coordinates work locally. A map download alone does not provide a searchable address index, current transit data or weather.
+
+## App links
+
+A photo can open `geo:0,0?q=45.431,12.328%28Monet%29`. A shared, named pin skips recent searches and address and nearby detail requests, including on reopening a saved pin. You can opt into nearby details on the card. Online map tiles, weather layers and route requests can still reveal the area. The last map view and tile cache stay on the device. A star, home or work shortcut deliberately saves the place.
+
+A calendar client can target `dev.kaleve.imhof` with `geo:0,0?q=<encoded address or latitude,longitude>&arrival=<Unix milliseconds>`. Pass only the destination and time. Imhof offers matching saved places or coordinates before an optional online address search. Pick one to plan a route. For **My location**, Imhof waits up to 12 seconds for a position from the last 30 seconds. If none arrives, enter a starting point or retry. A test drive never supplies this position. The handoff does not add the address to recent searches. The selected route estimates when to leave without a delay allowance. Transit includes the initial walk and uses an arrive-by request. Cancelled or late connections receive a warning.
+
+For today's regional rides between Augsburg, Landshut and the Alps, tap the optional Anzeiger link to compare typical connections. It opens the connection finder in your browser with the boarding and destination stops and the planned departure minute in Berlin. Check the actual train, stop names, transfers and platform changes. Historic delays are an estimate and the results can cover different trains. Imhof treats a cancellation at either end of a transit leg in the [MOTIS data](https://github.com/motis-project/motis/blob/master/openapi.yaml) as a cancelled connection.
 
 ## Licence
 

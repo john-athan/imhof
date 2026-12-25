@@ -3,6 +3,26 @@ package dev.kaleve.imhof
 import java.net.HttpURLConnection
 import java.net.URL
 
+/** Activity intents can arrive while a short link is expanding or the page is starting. */
+internal class PendingLink {
+    private var current: Any? = null
+    private var pending = ""
+
+    @Synchronized fun begin(): Any {
+        pending = ""
+        return Any().also { current = it }
+    }
+
+    @Synchronized fun offer(ticket: Any, uri: String): Boolean {
+        if (ticket !== current) return false
+        current = null
+        pending = uri
+        return true
+    }
+
+    @Synchronized fun take(): String = pending.also { pending = "" }
+}
+
 /** What another app handed over, as one line for the page (shared/links.ts reads it). */
 object Links {
     private val URL_IN_TEXT = Regex("(https?://\\S+|geo:\\S+|google\\.navigation:\\S+)")

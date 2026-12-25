@@ -1,7 +1,7 @@
 // The Android shell, when there is one (android/, class Bridge); otherwise the browser's own means.
 import type { Fix } from "../../shared/nav";
 type Shell = { startLocation(): void; stopLocation(): void; startGuide(text: string): void; updateGuide(text: string): void; stopGuide(): void; speak(clips: string): void; hush(): void; share(text: string): void; open(url: string): void; intent(): string; light(dark: boolean): void; heading(on: boolean): void };
-const shell = (globalThis as any).ImhofShell as Shell | undefined;
+const shell = (globalThis as any).ImhofShell as (Shell & { exportPlaces(raw: string): void }) | undefined;
 export const isApp = !!shell;
 
 type Handlers = { fix: (f: Fix) => void; denied: () => void; heading: (deg: number) => void; link: (uri: string) => void; back: () => boolean };
@@ -32,3 +32,12 @@ export const share = (text: string) => { if (shell) shell.share(text); else if (
 export const openUrl = (url: string) => { if (shell) shell.open(url); else window.open(url, "_blank", "noopener"); };
 export const statusLight = (dark: boolean) => shell?.light(dark);
 export const watchHeading = (onOff: boolean) => shell?.heading(onOff);
+
+export function exportPlaces(raw: string) {
+  if (shell) return shell.exportPlaces(raw);
+  const link = document.createElement("a");
+  link.download = "Imhof.geojson";
+  link.href = URL.createObjectURL(new Blob([raw], { type: "application/geo+json" }));
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+}

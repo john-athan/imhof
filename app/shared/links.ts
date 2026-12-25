@@ -1,12 +1,19 @@
 // What other apps send: geo:, google.navigation:, and the web links of the big map services.
 import { coordinates } from "./places";
 import type { Pt } from "./geo";
-export type Link = { at?: Pt; zoom?: number; query?: string; to?: string; toAt?: Pt; mode?: "auto" | "bicycle" | "pedestrian" | "transit" };
+export type Appointment = { address: string; arrival: number };
+export type Link = { appointment?: Appointment; at?: Pt; zoom?: number; query?: string; to?: string; toAt?: Pt; mode?: "auto" | "bicycle" | "pedestrian" | "transit" };
 const pt = (s: string | null | undefined): Pt | null => (s ? coordinates(s.replace("loc:", "")) : null);
 function parse(uri: string): Link | null {
   let m: RegExpExecArray | null;
   if ((m = /^geo:(-?[\d.]+),(-?[\d.]+)[^?]*(?:\?(.*))?$/.exec(uri))) {
     const q = new URLSearchParams(m[3] ?? ""), raw = q.get("q"), zoom = Number(q.get("z")) || undefined;
+    if (q.has("arrival")) {
+      const time = q.get("arrival")!;
+      if (!raw?.trim() || raw.length > 512 || /[\u0000-\u001f\u007f]/.test(raw) || !/^[1-9]\d{12}$/.test(time) ||
+          q.getAll("arrival").length !== 1 || q.getAll("q").length !== 1) return null;
+      return { appointment: { address: raw.trim(), arrival: Number(time) } };
+    }
     const named = raw ? /^(-?[\d.]+,\s*-?[\d.]+)\s*(?:\((.*)\))?$/.exec(raw) : null;
     if (named) return { at: pt(named[1]) ?? undefined, query: named[2], zoom };
     if (raw) return { query: raw, zoom, ...(Number(m[1]) || Number(m[2]) ? { at: [Number(m[2]), Number(m[1])] as Pt } : {}) };
@@ -39,5 +46,5 @@ export function parseLink(uri: string): Link | null {
   if (!l) return null;
   if (!sane(l.at)) delete l.at;
   if (!sane(l.toAt)) delete l.toAt;
-  return l.at || l.toAt || l.query || l.to ? l : null;
+  return l.appointment || l.at || l.toAt || l.query || l.to ? l : null;
 }

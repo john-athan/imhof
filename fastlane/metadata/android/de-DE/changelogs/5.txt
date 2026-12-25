@@ -1,0 +1,1 @@
+Gespeicherte Orte importieren und exportieren, Offlinekarten prüfen und die Abfahrt für einen Termin planen. Imhof zeigt das Wetter entlang der Strecke, die Schneefallgrenze, Wolken und Webcams in der Nähe.

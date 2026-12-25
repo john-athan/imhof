@@ -29,7 +29,12 @@
 {#if d?.text}<p class="story" class:more>{d.text}</p><div class="sub">{#if d.text.length > 180 && !more}<button onclick={() => (more = true)}>{t("more")}</button>{/if}{#if d.wiki}<button onclick={() => N.openUrl(d!.wiki!)}>{t("wikipedia")}</button>{/if}</div>{/if}
 {#if facts.length}<p class="facts">{#each facts as f}<span>{f}</span>{/each}</p>{/if}
 <div class="line"><Icon name="pin" /><span>{#if address}{address}<small>{coords}</small>{:else}{coords}{/if}</span></div>
-<Around />
+{#if s.sharedPin}
+  <p class="note">{t("point.sharedPrivacy")}</p>
+  <div class="sub"><button onclick={() => s.sharedPin = false}>{t("point.loadShared")}</button></div>
+{:else}
+  <Around />
+{/if}
 {#if s.detailsLoading && p.osm}<p class="note">{t("loadingDetails")}</p>{/if}
 <div class="sub wide"><button onclick={() => setAs("home")}>{t("setHome")}</button><button onclick={() => setAs("work")}>{t("setWork")}</button><button onclick={A.park}>{t("parkedHere")}</button></div>
 <style>

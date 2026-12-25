@@ -48,7 +48,8 @@ export const modeColor = (m: string): string => ({ SUBURBAN: "#2f7d46", SUBWAY: 
 const T = (s?: string) => (s ? new Date(s).getTime() : 0);
 export function fromItinerary(i: any): Route {
   const legs: Leg[] = i.legs.map((l: any): Leg => ({
-    mode: l.mode, from: l.from.name === "START" ? t("tmStart") : l.from.name, to: l.to.name === "END" ? t("destination") : l.to.name, fromId: l.from.stopId, toId: l.to.stopId, start: T(l.startTime), end: T(l.endTime), plannedStart: T(l.scheduledStartTime ?? l.startTime), plannedEnd: T(l.scheduledEndTime ?? l.endTime), live: !!l.realTime, cancelled: !!l.cancelled,
+    mode: l.mode, from: l.from.name === "START" ? t("tmStart") : l.from.name, to: l.to.name === "END" ? t("destination") : l.to.name, fromId: l.from.stopId, toId: l.to.stopId, start: T(l.startTime), end: T(l.endTime), plannedStart: T(l.scheduledStartTime ?? l.startTime), plannedEnd: T(l.scheduledEndTime ?? l.endTime), live: !!l.realTime,
+    cancelled: !!(l.cancelled || l.from.cancelled || l.to.cancelled),
     line: l.displayName ?? l.routeShortName, color: l.routeColor ? "#" + l.routeColor : undefined, textColor: l.routeTextColor ? "#" + l.routeTextColor : undefined, headsign: l.headsign, track: l.from.track, toTrack: l.to.track,
     stops: (l.intermediateStops ?? []).map((s: any) => ({ name: s.name, at: T(s.arrival ?? s.departure) })), shape: l.legGeometry?.points ? decode(l.legGeometry.points, l.legGeometry.precision ?? 7) : [[l.from.lon, l.from.lat], [l.to.lon, l.to.lat]], distance: l.distance ?? 0 }));
   const line = legs.flatMap(l => l.shape);

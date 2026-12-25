@@ -11,6 +11,7 @@ export const SRC = {
   nominatim: "https://nominatim.openstreetmap.org",
   valhalla: "https://valhalla1.openstreetmap.de",
   transit: "https://api.transitous.org/api",
+  anzeiger: "https://xn--3n8h.kaleve.dev/", // optional external link, never fetched by Imhof
   wikidata: "https://www.wikidata.org/w/api.php",
   wikipedia: "https://{lang}.wikipedia.org/api/rest_v1/page/summary/",
   commons: "https://commons.wikimedia.org/w/api.php",

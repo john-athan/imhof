@@ -7,6 +7,9 @@ that F-Droid shows live in `fastlane/metadata/android/en-US/changelogs/`.
 ## [Unreleased]
 
 ### Added
+- Export saved places to GeoJSON. Preview lists from Google Takeout, resolve missing locations and skip duplicates on import.
+- Plan a trip for an appointment, check when to leave and open regional transfer estimates in Anzeiger. Confirm a shared destination before looking it up.
+- Check saved map areas for missing tiles and repair them. Trip planning now waits for a current location after a preview or an old GPS reading.
 - Snow line: drawn on the map with its height, white ground above it; the snowflake on the map turns it off
 - Live weather in the tilted view: rain, snow above the height where it melts, clouds and wind; the button above the snowflake turns it off
 - Clouds at the heights of the forecast, so a mountain rises through them where it does outside. They shade the ground from where the sun stands, and under a closed sky buildings cast no shadow

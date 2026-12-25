@@ -15,6 +15,8 @@ import { CATEGORIES, categoryName, kindName } from "../../shared/names";
 import { lang, nameKeys, t } from "../../shared/i18n";
 import { makiPath } from "../map/images";
 import { parseLink } from "../../shared/links";
+import { isNamedPin, namedPin } from "../../shared/bookmarks";
+import { firstChoice, routeOrigin } from "../../shared/journey";
 import type { MapGeoJSONFeature } from "maplibre-gl";
 
 /* ---- time and light ---- */
@@ -34,7 +36,10 @@ export function locate() {
 }
 export function onFix(f: Fix) {
   s.fix = f; s.denied = false;
-  if (s.view === "guide" && guide) return guideStep(f);
+  if (s.view === "guide" && guide) {
+    if (!s.sim) return guideStep(f);
+    return;
+  }
   const moving = f.speed !== null && f.speed > 1.2 ? f.heading : null;
   C.setPosition(f.at, f.acc, s.heading ?? moving, false);
   if (wantCenter) { wantCenter = false; C.show(f.at, 16); } else if (s.follow === "place") C.followPlace(f.at, s.heading);
@@ -70,10 +75,15 @@ export function clear() { ctl?.abort(); s.query = ""; s.category = null; s.found
 
 /* ---- places ---- */
 let detailRun = 0;
-export function open(p: P.Place, fly = true) {
+export function open(p: P.Place, fly = true, sharedPin = false) {
+  if (sharedPin) s.editing = null;
   if (s.editing !== null) return setStop(s.editing, p);
-  s.typing = false; s.place = p; s.details = null; s.departures = null; s.detailsLoading = true; remember($state_snapshot(p)); go("place", "half"); C.setPin(p.at); s.follow = "off";
+  sharedPin ||= isNamedPin(p);
+  s.typing = false; s.place = p; s.details = null; s.departures = null; s.detailsLoading = !sharedPin;
+  s.sharedPin = sharedPin; go("place", "half"); C.setPin(p.at); s.follow = "off";
   if (fly) requestAnimationFrame(() => p.box && (p.box[2] - p.box[0] > .02) ? C.fit([[p.box[0], p.box[1]], [p.box[2], p.box[3]]], 15) : C.show(p.at, Math.max(C.map.getZoom(), p.key === "place" ? 13 : 16.2)));
+  if (sharedPin) { detailRun++; return; }
+  remember($state_snapshot(p));
   learn(p);
 }
 const $state_snapshot = <T,>(x: T): T => JSON.parse(JSON.stringify(x));
@@ -99,6 +109,8 @@ export function tapPoi(f: MapGeoJSONFeature, at: Pt) {
 export function tapMap() { if (s.typing) { s.typing = false; return; } if (s.view === "place") back(); else if (s.view === "results" || s.view === "home") s.detent = "peek"; else if (s.view === "layers" || s.view === "saved") home(); }
 export function hold(at: Pt) { if (s.view !== "guide") open(P.atPoint(at), false); }
 export function back(): boolean {
+  if (s.appointment) { s.appointment = null; return true; }
+  if (s.view === "saved" && !window.dispatchEvent(new Event("imhof-places-back", {cancelable:true}))) return true;
   if (around.open !== null) { around.open = null; return true; }
   if (s.typing) { s.typing = false; return true; }
   if (s.view === "guide") { endGuide(); return true; }
@@ -106,7 +118,7 @@ export function back(): boolean {
   const left = s.view; if (left === "home") { if (s.detent !== "peek") { s.detent = "peek"; return true; } return false; }
   if (left === "place") { C.setPin(null); s.place = null; detailRun++; }
   if (left === "results") { C.setResults([], "", ""); s.query = ""; s.found = []; s.category = null; }
-  if (left === "route") { C.setRoutes([], 0); C.setEnds([]); s.routes = []; s.routeError = ""; }
+  if (left === "route") { rctl?.abort(); s.arrival = null; C.setRoutes([], 0); C.setEnds([]); s.routes = []; s.routeError = ""; }
   s.view = s.back.pop() ?? "home";
   while (s.view === left || s.view === "guide" || (s.view === "place" && !s.place) || (s.view === "results" && !s.found.length) || (s.view === "route" && left === "place" && !s.stops.length)) s.view = s.back.pop() ?? "home";
   if (s.view === "home") { s.detent = "peek"; s.back = []; s.query = ""; s.found = []; s.category = null; s.searchError = ""; } else if (s.view === "place" && s.place) { C.setPin(s.place.at); s.detent = "half"; } else s.detent = "half";
@@ -117,29 +129,44 @@ export function park() { const p = s.place ?? (s.fix ? P.atPoint(s.fix.at) : nul
 
 /* ---- routes ---- */
 let rctl: AbortController | null = null;
-export function routeTo(p: P.Place, mode?: Mode) {
+export function routeTo(p: P.Place, mode?: Mode, arrival: number | null = null) {
+  s.arrival = arrival;
+  if (arrival) { s.when = null; s.arrive = false; }
   if (mode) s.mode = mode; N.startLocation();
   s.stops = [{ place: null, me: true }, { place: $state_snapshot(p) }]; C.setPin(null); C.setResults([], "", ""); go("route", "half"); plan();
 }
 const at = (i: number): Pt | null => (s.stops[i].me ? s.fix?.at ?? null : s.stops[i].place?.at ?? null);
-export function setStop(i: number, p: P.Place | "me") { s.stops[i] = p === "me" ? { place: null, me: true } : { place: $state_snapshot(p) }; s.editing = null; s.query = ""; s.found = []; s.typing = false; s.view = "route"; s.detent = "half"; plan(); }
-export function swap() { s.stops = [...s.stops].reverse(); plan(); }
+export function setStop(i: number, p: P.Place | "me") { if (i === s.stops.length - 1) s.arrival = null; s.stops[i] = p === "me" ? { place: null, me: true } : { place: $state_snapshot(p) }; s.editing = null; s.query = ""; s.found = []; s.typing = false; s.view = "route"; s.detent = "half"; plan(); }
+export function swap() { s.arrival = null; s.stops = [...s.stops].reverse(); plan(); }
 export function addStop() { s.stops = [...s.stops.slice(0, -1), { place: null }, s.stops[s.stops.length - 1]]; s.editing = s.stops.length - 2; s.query = ""; s.found = []; }
 export function dropStop(i: number) { s.stops = s.stops.filter((_, k) => k !== i); plan(); }
 export function setMode(m: Mode) { s.mode = m; keep("mode", m); plan(); }
 export async function plan() {
   rctl?.abort(); const c = (rctl = new AbortController()); s.routes = []; s.chosen = 0; s.routeError = ""; s.profile = null; s.ahead = null; C.setRoutes([], 0);
-  const pts = s.stops.map((_, i) => at(i)), me = s.stops.findIndex(x => x.me);
+  const me = s.stops.some(x => x.me);
   C.setEnds(s.stops.flatMap((x, i) => { const p = at(i); return p && !x.me ? [{ at: p, label: i === s.stops.length - 1 ? "" : i === 0 ? "" : String(i), last: i === s.stops.length - 1 }] : []; }));
-  if (me >= 0 && !s.fix) { s.routing = true; const t0 = Date.now(); while (!s.fix && Date.now() - t0 < 12000 && !c.signal.aborted && !s.denied) await new Promise(r => setTimeout(r, 250)); if (c.signal.aborted) return; if (!s.fix) { s.routing = false; s.routeError = t("noStart"); return; } return plan(); }
+  if (me) {
+    s.routing = true;
+    const until = performance.now() + 12000;
+    while (!routeOrigin(s.fix, Date.now()) && performance.now() < until && !c.signal.aborted && !s.denied)
+      await new Promise(r => setTimeout(r, 250));
+    if (c.signal.aborted) return;
+    if (s.denied || !routeOrigin(s.fix, Date.now())) { s.routing = false; s.routeError = t("noStart"); return; }
+  }
+  const pts = s.stops.map((_, i) => at(i));
   if (pts.some(p => !p)) { s.routing = false; return; }
   s.routing = true;
   try {
-    let r: Route[]; if (s.mode === "transit") r = await transit(pts[0]!, pts[pts.length - 1]!, s.when ?? undefined, s.arrive, c.signal); else { const x = await roads(pts as Pt[], s.mode, s.avoid, undefined, c.signal, s.server); r = x.routes; s.own = x.own; }
+    let r: Route[];
+    if (s.mode === "transit") {
+      const when = s.arrival ? new Date(s.arrival) : s.when ?? undefined;
+      r = await transit(pts[0]!, pts[pts.length - 1]!, when, !!s.arrival || s.arrive, c.signal);
+    } else { const x = await roads(pts as Pt[], s.mode, s.avoid, undefined, c.signal, s.server); r = x.routes; s.own = x.own; }
     if (c.signal.aborted) return; s.routes = r; s.routing = false;
     if (!r.length) { s.routeError = t("noConnection"); return; }
-    choose(0); C.fit(r[0].line);
-  } catch (e: any) { if (e.name === "AbortError") return; s.routing = false; s.routeError = e.message; }
+    const i = firstChoice(r, s.arrival, Date.now());
+    choose(i); C.fit(r[i].line);
+  } catch (e: any) { if (c.signal.aborted || e.name === "AbortError") return; s.routing = false; s.routeError = e.message; }
 }
 const ownPace = () => s.mode === "pedestrian" || s.mode === "bicycle";
 export function choose(i: number) { s.chosen = i; C.setRoutes(s.routes, i); s.profile = null; s.ahead = null; const r = s.routes[i]; if (r) heights(r.line).then(h => { if (s.routes[s.chosen] === r) { s.profile = ownPace() ? h : graded(h); lookAhead(); } }).catch(() => {}); }
@@ -150,8 +177,11 @@ export async function lookAhead() {
   actl?.abort(); const r = s.routes[s.chosen], p = s.profile && ($state_snapshot(s.profile) as [number, number][]); if (!s.weather || !r || !p || p.length < 2) { s.ahead = null; return; }
   const c = (actl = new AbortController()); s.ahead = "looking";
   try {
-    const legs = r.legs && ($state_snapshot(r.legs) as typeof r.legs), times = legs ? timetable(p, legs) : pace(p, r.time, r.mode === "pedestrian"), start = legs ? legs[0].start : ((ownPace() && s.when) || new Date()).getTime();
-    const at = spots($state_snapshot(r.line) as Pt[], p, times, start), got = ahead(at, await weatherAlong(at, c.signal)); if (!c.signal.aborted) s.ahead = got; } catch { if (!c.signal.aborted) s.ahead = "none"; }
+    const legs = r.legs && ($state_snapshot(r.legs) as typeof r.legs), times = legs ? timetable(p, legs) : pace(p, r.time, r.mode === "pedestrian");
+    const start = legs ? legs[0].start : s.arrival ? Math.max(Date.now(), s.arrival - times[times.length - 1] * 1000) : ((ownPace() && s.when) || new Date()).getTime();
+    const at = spots($state_snapshot(r.line) as Pt[], p, times, start), got = ahead(at, await weatherAlong(at, c.signal));
+    if (!c.signal.aborted) s.ahead = got;
+  } catch { if (!c.signal.aborted) s.ahead = "none"; }
 }
 export function leave(d: Date | null) { s.when = d; s.arrive = false; lookAhead(); }
 /** How long the climb really takes, where the router reckons much shorter. */
@@ -171,8 +201,9 @@ export function startGuide(sim = false) {
   detour = new Detour<Route[]>(() => { targets = remaining(guide!.route, targets, s.progress?.along ?? 0); return roads([s.fix!.at, ...targets], r.mode as Exclude<Mode, "transit">, s.avoid, s.fix!.heading ?? undefined, undefined, s.server, 0).then(x => x.routes); },
     n => { guide = new Guide(n[0]); s.routes = n; s.chosen = 0; C.setRoutes(n, 0); if (!s.muted) N.speak(["reroute"]); }); s.sim = sim; s.follow = "guide"; go("guide"); C.setEnds([{ at: r.line[r.line.length - 1], label: "", last: true }]); C.guideMode(true);
   N.startLocation(); N.startGuide(t("toDest", { name: s.stops[s.stops.length - 1].place?.name ?? t("destination") }));
-  if (sim) { let m = 0; const total = r.len[r.len.length - 1], v = r.mode === "auto" ? 14 : r.mode === "bicycle" ? 6 : 2.2; clearInterval(simTimer); simTimer = setInterval(() => { m = Math.min(total, m + v); const p = pointAt(r.line, r.len, m); onFix({ at: p.at, acc: 5, speed: v, heading: p.bearing, time: Date.now() }); }, 1000); }
-  else if (s.fix) onFix(s.fix);
+  // Preview frames must never become the next appointment's real starting point.
+  if (sim) { let m = 0; const total = r.len[r.len.length - 1], v = r.mode === "auto" ? 14 : r.mode === "bicycle" ? 6 : 2.2; clearInterval(simTimer); simTimer = setInterval(() => { m = Math.min(total, m + v); const p = pointAt(r.line, r.len, m); guideStep({ at: p.at, acc: 5, speed: v, heading: p.bearing, time: Date.now() }); }, 1000); }
+  else if (s.fix && routeOrigin(s.fix, Date.now())) onFix(s.fix);
 }
 async function guideStep(f: Fix) {
   const g = guide!, p = g.update(f); s.progress = p;
@@ -187,6 +218,7 @@ async function guideStep(f: Fix) {
   await going; if (detour === d) s.detour = d.state;
 }
 export function endGuide() {
+  void detour?.update(false, Date.now());
   clearInterval(simTimer); guide = null; detour = null; s.detour = "none"; s.progress = null; N.stopGuide(); C.guideMode(false); s.follow = "off"; s.sim = false; N.hush();
   s.view = "route"; s.back = s.back.filter(v => v !== "guide" && v !== "route"); s.detent = "half";
   const r = s.routes[s.chosen]; if (r) { C.setRoutes(s.routes, s.chosen); C.fit(r.line); } if (s.fix) C.setPosition(s.fix.at, s.fix.acc, null, false);
@@ -194,13 +226,44 @@ export function endGuide() {
 export const eta = (sec: number) => clock(Date.now() + sec * 1000);
 
 /* ---- links from other apps ---- */
+let linkRun = 0;
 export async function openLink(uri: string) {
   const l = parseLink(uri); if (!l) { if (uri) toast(t("noLinkUnderstood")); return; }
+  // Late address lookups from a previous intent must not replace the new
+  // destination or trigger a route behind the confirmation dialog.
+  const run = ++linkRun;
+  clearTimeout(timer); ctl?.abort(); s.searching = false;
+  if (s.routing) { rctl?.abort(); s.routing = false; }
+  s.appointment = l.appointment ?? null;
+  if (l.appointment) return; // confirm before searching, starting GPS or ending guidance
   if (s.view === "guide") endGuide();
-  if (l.toAt) return routeTo(await P.nearest(l.toAt), l.mode ?? "auto");
-  if (l.to) { const r = await find(l.to); if (r[0]) routeTo(r[0], l.mode ?? "auto"); else toast(t("nothingFoundToast", { q: l.to })); return; }
-  if (l.at) { const p = l.query ? { ...P.atPoint(l.at), name: l.query, kind: t("kind.shared") } : await P.nearest(l.at); C.map.jumpTo({ center: l.at, zoom: l.zoom ?? 16 }); return open(p, false); }
-  if (l.query) { s.query = l.query; const r = await find(l.query); if (r.length === 1 || (r[0] && r[0].name.toLowerCase() === l.query.toLowerCase())) open(r[0]); else if (r.length) showResults(r, "marker", C.pal().ui.accent); else toast(t("nothingFoundToast", { q: l.query })); }
+  if (l.toAt) {
+    const p = await P.nearest(l.toAt);
+    if (run === linkRun) routeTo(p, l.mode ?? "auto");
+    return;
+  }
+  if (l.to) {
+    const r = await find(l.to);
+    if (run !== linkRun) return;
+    if (r[0]) routeTo(r[0], l.mode ?? "auto");
+    else toast(t("nothingFoundToast", { q: l.to }));
+    return;
+  }
+  if (l.at) {
+    const label = l.query?.replace(/[\u0000-\u001f\u007f]/g," ").trim().slice(0,512);
+    const p = label ? namedPin(P.atPoint(l.at), label) : await P.nearest(l.at);
+    if (run !== linkRun) return;
+    C.map.jumpTo({ center: l.at, zoom: l.zoom ?? 16 });
+    return open(p, false, !!label);
+  }
+  if (l.query) {
+    s.query = l.query;
+    const r = await find(l.query);
+    if (run !== linkRun) return;
+    if (r.length === 1 || (r[0] && r[0].name.toLowerCase() === l.query.toLowerCase())) open(r[0]);
+    else if (r.length) showResults(r, "marker", C.pal().ui.accent);
+    else toast(t("nothingFoundToast", { q: l.query }));
+  }
 }
 export const away = (p: P.Place): string => (s.fix ? meters(dist(s.fix.at, p.at)) : "");
 export { minutes, meters, clock };

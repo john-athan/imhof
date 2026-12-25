@@ -4,6 +4,21 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class ShellTest {
+    @Test fun delayedMapRedirectCannotReplaceANewerAppointmentOrRepeatItAfterPageLoad() {
+        val links = PendingLink()
+        val first = links.begin()
+        val second = links.begin()
+        val appointment = "geo:0,0?q=Museum&arrival=1784016780000"
+        assertTrue(links.offer(second, appointment))
+        assertFalse(links.offer(first, "geo:48.2,11.5"))
+        assertEquals(appointment, links.take())
+        assertEquals("", links.take())
+        assertFalse(links.offer(first, "geo:48.2,11.5"))
+        assertTrue(links.offer(links.begin(), "geo:5,7"))
+        links.begin()
+        assertEquals("", links.take())
+    }
+
     @Test fun sharedTextGivesItsLink() {
         assertEquals("https://maps.app.goo.gl/x1", Links.fromText("Brandenburger Tor\nhttps://maps.app.goo.gl/x1"))
         assertEquals("Platz der Republik 1 Berlin", Links.fromText("Platz der Republik 1\nBerlin"))

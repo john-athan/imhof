@@ -3,7 +3,8 @@
 import { addProtocol } from "maplibre-gl";
 import { SRC } from "../../shared/sources";
 import { t } from "../../shared/i18n";
-import { areaTiles as pyramid, keyOf, type Area, type Box } from "./tiles-math";
+import { AREA_LIMIT, tileCount, areaTiles as pyramid, keyOf, type Area, type Box } from "./tiles-math";
+import { copyTiles, savedBytes } from "./area-cache";
 
 declare const __CONTOUR_WORKER__: string;
 const CACHE = "imhof-areas";
@@ -15,8 +16,8 @@ const SEEN = "imhof-seen", FRESH = 14 * 86400000, KEEP = 5000;
 let seen: Cache | null = null, puts = 0;
 /** Downloaded areas first, then what was seen in the last two weeks, then the network, and without net anything old. */
 export async function load(url: string, signal: AbortSignal): Promise<ArrayBuffer> {
-  const k = keyOf(url), saved = hasAreas() ? await (await store()).match(k) : undefined;
-  if (saved) return saved.arrayBuffer();
+  const k = keyOf(url), saved = hasAreas() ? await savedBytes(await (await store()).match(k)) : undefined;
+  if (saved) return saved;
   seen ??= await caches.open(SEEN).catch(() => null);
   const old = await seen?.match(k);
   if (old && Date.now() - Number(old.headers.get("x-at")) < FRESH) return old.arrayBuffer();
@@ -56,27 +57,39 @@ export async function tileTemplate(): Promise<string> {
 export const areaList = (): Area[] => JSON.parse(localStorage.getItem("imhof.areas") ?? "[]");
 const save = (a: Area[]) => localStorage.setItem("imhof.areas", JSON.stringify(a));
 export const areaTiles = (box: Box, template: string) => pyramid(box, template.replace(/^c:\/\//, ""), SRC.dem);
-export const AREA_LIMIT = 9000;
 
-export async function saveArea(name: string, box: Box, onProgress: (done: number, all: number) => void, signal: AbortSignal): Promise<Area> {
-  const urls = areaTiles(box, await tileTemplate()), c = await store(); let done = 0, bytes = 0, at = 0, failed = 0;
-  if (urls.length > AREA_LIMIT) throw new Error(t("areaTooBig"));
-  await navigator.storage?.persist?.();
-  await Promise.all(Array.from({ length: 6 }, async () => {
-    while (at < urls.length && !signal.aborted) {
-      const u = urls[at++], k = keyOf(u);
-      try { const r = (await c.match(k)) ?? await fetch(u, { signal }); if (r.ok) { const b = await r.arrayBuffer(); bytes += b.byteLength; await c.put(k, new Response(b)); } else if (r.status !== 404) failed++; } catch { if (signal.aborted) return; failed++; }
-      onProgress(++done, urls.length);
-    }
-  }));
-  if (signal.aborted) throw new DOMException("aborted", "AbortError");
-  if (failed > urls.length * .02) throw new Error(`${failed} von ${urls.length} Kacheln kamen nicht an. Versuch es noch einmal.`);
-  const a: Area = { id: crypto.randomUUID(), name, box, tiles: urls.length, bytes, at: Date.now() };
-  save([...areaList(), a]); return a;
+type Progress = (done: number, all: number) => void;
+
+function localUrls(a:Area) {
+  // Checking or removing an area must work without consulting the tile server.
+  const template = a.template ?? localStorage.getItem("imhof.tiles") ?? `${SRC.tilejson}/-/{z}/{x}/{y}.pbf`;
+  return areaTiles(a.box, template);
+}
+
+export async function checkArea(a: Area, onProgress: Progress, signal: AbortSignal) {
+  const urls = localUrls(a);
+  const result = await copyTiles(urls, await store(), signal, onProgress, a.blank);
+  return {...result, failed: result.failed + Math.max(0, a.tiles - urls.length)};
+}
+
+export async function saveArea(name: string, box: Box, onProgress: Progress, signal: AbortSignal, retry?:Area): Promise<Area> {
+  if (tileCount(box) > AREA_LIMIT) throw new Error(t("areaTooBig"));
+  const template = await tileTemplate();
+  const urls = areaTiles(box, template);
+  await navigator.storage?.persist?.().catch(()=>false);
+  const {failed, bytes, blank} = await copyTiles(urls, await store(), signal, onProgress, retry?.blank,
+    url => fetch(url, { signal }));
+  if (failed) throw new Error(t(failed === 1 ? "areaMissingOne" : "areaMissing",{count:failed}));
+  if (!bytes) throw new Error(t("areaEmpty"));
+  const a: Area = { id: retry?.id ?? crypto.randomUUID(), name, box, tiles: urls.length, bytes, blank,
+    template: keyOf(template), at: Date.now() };
+  const all = areaList();
+  save(retry ? all.map(row=>row.id === retry.id ? a : row) : [...all, a]);
+  return a;
 }
 export async function dropArea(id: string) {
-  const rest = areaList().filter(a => a.id !== id), gone = areaList().find(a => a.id === id); if (!gone) return;
-  const t = await tileTemplate(), keep = new Set(rest.flatMap(a => areaTiles(a.box, t).map(keyOf))), c = await store();
-  for (const u of areaTiles(gone.box, t)) if (!keep.has(keyOf(u))) await c.delete(keyOf(u));
+  const all = areaList(), rest = all.filter(a => a.id !== id), gone = all.find(a => a.id === id); if (!gone) return;
+  const keep = new Set(rest.flatMap(a => localUrls(a).map(keyOf))), c = await store();
+  for (const u of localUrls(gone)) if (!keep.has(keyOf(u))) await c.delete(keyOf(u));
   save(rest);
 }
