@@ -12,6 +12,8 @@ that F-Droid shows live in `fastlane/metadata/android/en-US/changelogs/`.
 - Clouds at the heights of the forecast, so a mountain rises through them where it does outside. They shade the ground from where the sun stands, and under a closed sky buildings cast no shadow
 - A place or a marked point shows what is known about it: height and steepness, weather, clouds, wind and snow at that height, when the sun gets there over the mountains, the ground, the next days and articles nearby
 - Photos from Wikimedia Commons around it, as thumbnails on the map where they were taken and as a strip on the card; a tap opens them in full with author and licence
+- Webcams near a place on the map, with the way they look; a tap opens the picture on the page of its operator. The list of about 10,000 comes from OpenStreetMap and ships with the app
+- The conditions on a route, on foot, by bike, car or public transport, from least to most: temperature, height, rain, snow, clouds and fog, visibility and wind, each for the hour you get there. In short under the current weather, in full in the panel
 - The weather on the elevation profile of a walk or ride: clouds, the height where snow turns to rain, temperature and hour, for now or a start up to two weeks ahead. The map shows the weather and the light of that hour
 
 ## [0.4] - 2026-12-05

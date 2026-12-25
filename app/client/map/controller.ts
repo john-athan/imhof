@@ -15,6 +15,7 @@ import type { Route } from "../../shared/routes";
 import { modeColor } from "../../shared/routes";
 import type { Place } from "../../shared/places";
 import type { Photo } from "../../shared/point";
+import type { Cam } from "../../shared/webcams";
 import { nameKeys } from "../../shared/i18n";
 import type { Snow } from "../../shared/snow";
 
@@ -154,6 +155,11 @@ const thinSoon = () => { if (!thinning) thinning = requestAnimationFrame(() => {
 function thin() {
   const taken: { x: number; y: number }[] = pinAt ? [map.project(pinAt)] : [];
   for (const { m, at } of shots) { const p = map.project(at), free = taken.every(q => Math.abs(q.x - p.x) > 58 || Math.abs(q.y - p.y) > 60); if (free) taken.push(p); m.getElement().classList.toggle("dot", !free); }
+}
+/** Webcams: a lens, and the wedge of what it sees, which turns with the map. */
+let cams: Marker[] = [];
+export function setCams(list: Cam[], open: (c: Cam) => void) {
+  cams.forEach(m => m.remove()); cams = list.map((c, i) => { const d = document.createElement("button"); d.className = "cam"; d.setAttribute("aria-label", c.name || c.host); d.style.zIndex = String(40 - i); d.innerHTML = `<svg viewBox="-32 -32 64 64" aria-hidden="true">${c.looks === null ? "" : `<path d="M0 0-15-29A33 33 0 0 1 15-29Z"/>`}<circle r="12"/><circle r="5.5"/><circle r="2"/></svg>`; d.addEventListener("click", e => { e.stopPropagation(); open(c); }); return new Marker({ element: d, rotationAlignment: "map", rotation: c.looks ?? 0 }).setLngLat(c.at).addTo(map); });
 }
 export const flyTo = (at: Pt) => show(at, Math.max(map.getZoom(), 15));
 /** What the map paints under a point: kinds of ground, and the names of protected areas. */

@@ -4,16 +4,21 @@ import { landAround, lieAt } from "../map/heights";
 import { weatherAt } from "../map/weather";
 import { articles, photos, sunshine, whereabouts, type Air, type Article, type Day, type Lie, type Photo } from "../../shared/point";
 import type { Place } from "../../shared/places";
+import { near, type Cam, type Row } from "../../shared/webcams";
+import { openUrl } from "./native";
 
-type Around = { lie: Lie | null; air: Air | null; hour: number | null; days: Day[]; sun: [number, number][] | null; where: { way: string; area: string } | null; articles: Article[]; ground: { kinds: string[]; parks: string[] } | null; photos: Photo[] | null | "failed"; open: number | null };
-const none = (): Around => ({ lie: null, air: null, hour: null, days: [], sun: null, where: null, articles: [], ground: null, photos: null, open: null });
+type Around = { lie: Lie | null; air: Air | null; hour: number | null; days: Day[]; sun: [number, number][] | null; where: { way: string; area: string } | null; articles: Article[]; ground: { kinds: string[]; parks: string[] } | null; photos: Photo[] | null | "failed"; cams: Cam[]; open: number | null };
+const none = (): Around => ({ lie: null, air: null, hour: null, days: [], sun: null, where: null, articles: [], ground: null, photos: null, cams: [], open: null });
+let list: Promise<Row[]> | null = null;
+const webcams = () => (list ??= fetch("/webcams.json").then(r => r.json())).catch(e => { list = null; throw e; });
 export const around = $state<Around>(none());
 
 /** Starts looking; what it returns stops it and clears the map again. */
 export function look(p: Place, now: Date, weather: boolean): () => void {
   const c = new AbortController(), on = <T,>(job: Promise<T>, take: (x: T) => void) => job.then(x => { if (!c.signal.aborted) take(x); }, () => {}), at = [...p.at] as Place["at"];
-  Object.assign(around, none()); C.setPhotos([], () => {});
+  Object.assign(around, none()); C.setPhotos([], () => {}); C.setCams([], () => {});
   photos(at, c.signal).then(l => { if (c.signal.aborted) return; around.photos = l; C.setPhotos(l, i => { around.open = i; }); }, () => { if (!c.signal.aborted) around.photos = "failed"; });
+  on(webcams(), all => { around.cams = near(all, at); C.setCams(around.cams, x => openUrl(x.url)); });
   on(articles(at, c.signal), l => { around.articles = l; });
   if (!p.osm) on(whereabouts(at, c.signal), w => { around.where = w; });
   const ground = () => { if (!c.signal.aborted) around.ground = C.coverAt(at); }; if (C.map.loaded()) ground(); else C.map.once("idle", ground);
@@ -27,5 +32,5 @@ export function look(p: Place, now: Date, weather: boolean): () => void {
       try { const w = await weatherAt(at, l.e, land.low && land.low.e < l.e ? land.low : { at, e: l.e }, hour, c.signal); if (c.signal.aborted) return; around.air = w.air; around.days = w.days; around.hour = hour; return; } catch { if (c.signal.aborted) return; }
     }
   });
-  return () => { c.abort(); C.map.off("idle", ground); C.setPhotos([], () => {}); Object.assign(around, none()); };
+  return () => { c.abort(); C.map.off("idle", ground); C.setPhotos([], () => {}); C.setCams([], () => {}); Object.assign(around, none()); };
 }

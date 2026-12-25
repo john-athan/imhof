@@ -1,6 +1,6 @@
 <script lang="ts">
   import { t, locale } from "../../shared/i18n";
-  import Icon from "./Icon.svelte"; import Profile from "./Profile.svelte"; import { s, go, keep } from "../lib/state.svelte"; import * as A from "../lib/actions"; import { climb, modeColor, type Mode, type Route } from "../../shared/routes";
+  import Icon from "./Icon.svelte"; import Profile from "./Profile.svelte"; import Conditions from "./Conditions.svelte"; import { s, go, keep } from "../lib/state.svelte"; import * as A from "../lib/actions"; import { climb, modeColor, type Mode, type Route } from "../../shared/routes";
   const MODES: Mode[] = ["auto", "transit", "bicycle", "pedestrian"];
   const r = $derived(s.routes[s.chosen]), c = $derived(s.profile ? climb(s.profile) : null);
   const label = (i: number) => s.stops[i].me ? t("me") : s.stops[i].place?.name ?? t("pickDest");
@@ -33,8 +33,9 @@
   <div class="go"><button class="main" onclick={() => A.startGuide()}><Icon name="go" size={20} />{t("go")}</button><button aria-label={t("directions")} onclick={() => go("steps", "full")}><Icon name="list" /></button><button aria-label={t("testDrive")} onclick={() => A.startGuide(true)}><Icon name="play" /></button></div>
   {#each s.routes as x, i}<button class="trip" class:on={i === s.chosen} onclick={() => A.choose(i)}><span class="hd"><b>{A.minutes(x.time)}</b><span>{A.meters(x.length)}</span></span><small>{note(x, i)}</small></button>{/each}
   <p class="src">{s.own ? t("calcLocal") : t("calcServer")}</p>
-  {#if s.profile && c}<Profile data={s.profile} up={c.up} down={c.down} ahead={Array.isArray(s.ahead) ? s.ahead : null} text={A.aheadText()} note={A.aheadNote()} />{/if}
+  {#if s.profile && c && r.mode !== "auto"}<Profile data={s.profile} up={c.up} down={c.down} ahead={Array.isArray(s.ahead) ? s.ahead : null} text={A.aheadText()} note={A.aheadNote()} />{:else if A.aheadText()}<p class="note">{A.aheadText()}</p>{/if}
 {/if}
+{#if r && !s.routing}<Conditions />{/if}
 <style>
   .src{color:var(--soft);font-size:13px;padding:6px 14px}
   .stops{display:flex;gap:6px;background:var(--paper2);border-radius:16px;padding:4px 4px 4px 0;margin-bottom:12px}.rail{flex:1;min-width:0}.stop{display:flex;align-items:center;gap:13px;width:100%;border:0;background:none;text-align:left;height:44px;padding:0 4px 0 16px;position:relative;font-size:16px;font-weight:500}.stop span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.stop.empty span{color:var(--soft)}

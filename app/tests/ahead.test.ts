@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { ahead, along, gist, pace, spots, type Hours, type Profile } from "../shared/ahead";
+import { ahead, along, gist, graded, pace, span, spots, timetable, type Hours, type Profile } from "../shared/ahead";
 import { decks, LEVELS, sunlit, type Values } from "../shared/weather";
 
 const HIGH: Record<number, number> = { 1000: 200, 975: 420, 950: 640, 925: 860, 900: 1080, 850: 1550, 800: 2050, 700: 3100, 600: 4300, 500: 5700, 400: 7300, 300: 9300 };
@@ -29,6 +29,20 @@ test("clouds over the way, under it, none", () => {
   expect(gist(walk(h => (h > 3000 ? 100 : 0), { precipitation: 1 }), hill).wet).toEqual({ at: T0, snow: false });
 });
 test("a deck glides to its neighbour, one without a neighbour ends halfway", () => {
-  const p = (m: number, decks: any[]) => ({ m, e: 500, at: 0, temp: 0, melt: 0, wet: 0, decks }), a = p(0, [{ base: 1000, top: 1500, cover: 1 }]), b = p(100, [{ base: 1200, top: 1700, cover: 1 }]);
+  const p = (m: number, decks: any[]) => ({ m, e: 500, at: 0, temp: 0, melt: 0, wet: 0, rate: 0, feels: 0, wind: 0, gusts: 0, sight: null, lying: 0, decks }), a = p(0, [{ base: 1000, top: 1500, cover: 1 }]), b = p(100, [{ base: 1200, top: 1700, cover: 1 }]);
   expect(along([a, b], 50).decks[0].base).toBe(1100); expect(along([a, p(100, [])], 40).decks).toHaveLength(1); expect(along([a, p(100, [])], 60).decks).toHaveLength(0);
+});
+
+test("the span of the way: least and most, what falls, and how long it is in cloud", () => {
+  const w = span(walk(h => (h >= 1500 && h < 2500 ? 100 : 0), { precipitation: 2, wind_speed_10m: 12, wind_gusts_10m: 48, apparent_temperature: -4, visibility: 900, snow_depth: .2 }), hill);
+  expect(w.e).toEqual([600, 1600]); expect(w.feels).toBeCloseTo(-4); expect(w.gusts.most).toBeCloseTo(48); expect(w.wind[1]).toBeCloseTo(12); expect(w.sight).toEqual([900, 900]); expect(w.lying[1]).toBeCloseTo(.2);
+  expect(w.rain).toBeGreaterThan(3); expect(w.snow).toBeGreaterThan(1); expect(w.rain + w.snow / .7).toBeCloseTo(2 * pace(hill, 7200, true)[100] / 3600, 0); expect(w.wet![0]).toBe(T0); // rain below 1250 m, snow above
+  expect(w.cloud).toBeGreaterThan(.1); expect(w.cloud).toBeLessThan(.6); const dry = span(walk(() => 0), hill); expect(dry).toMatchObject({ rain: 0, snow: 0, wet: null, cloud: 0, base: null, sight: null });
+});
+test("a road goes through the mountain, not over it", () => {
+  const p: Profile = [[0, 1000], [1000, 1010], [3000, 2400], [5000, 1050], [6000, 1040]], g = graded(p); expect(g[2][1]).toBeCloseTo(1210); expect(g[0]).toEqual([0, 1000]); expect(graded(hill.map(x => [x[0], x[1] / 4]))[50][1]).toBe(400);
+});
+test("the timetable says when you are where, waiting included", () => {
+  const legs = [{ shape: [[12, 48], [12.1, 48]] as [number, number][], start: 0, end: 600000 }, { shape: [[12.1, 48], [12.2, 48]] as [number, number][], start: 1800000, end: 2400000 }], t = timetable([[0, 0], [3700, 0], [7400, 0], [11100, 0], [14900, 0]], legs);
+  expect(t[0]).toBe(0); expect(t[1]).toBeCloseTo(298, -1); expect(t[3]).toBeGreaterThan(2000); expect(t[4]).toBeCloseTo(2400);
 });

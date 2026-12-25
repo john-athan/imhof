@@ -18,6 +18,8 @@
 - What a card says about any point is `app/shared/point.ts`, gathered in `app/client/lib/around.svelte.ts`; each part comes alone
   and one that fails is left out. Photos come from the Commons search with `filemime:image/jpeg`: its plain geosearch returns mostly
   aerial survey sheets in the mountains. Test runs use up Open-Meteo's allowance per minute: a missing forecast may be a 429.
+- Webcams are linked, never shown: foto-webcam.eu and others forbid copies of their pictures and welcome links. The list is
+  `app/vendor/webcams.json`; before a release run `bun tools/webcams.ts` from `app/`. The app itself never asks Overpass, whose public server is not for apps.
 - Move the camera with `offset`, never with `padding`: MapLibre keeps padding and adds the next one to it.
 - A tile source, API or image host needs its entry in `sources.ts` and in the CSP of `app/client/index.html`.
 - The router is `app/shared/router/` (no DOM). A change to its costs or turns gets a run of `tools/graph/referee.ts`; the

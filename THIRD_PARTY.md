@@ -75,6 +75,7 @@ the credits in its own screen (`app/shared/sources.ts`).
 | What | Who | Terms |
 | --- | --- | --- |
 | Map data | OpenStreetMap contributors, served as OpenMapTiles vector tiles by OpenFreeMap | ODbL 1.0, https://www.openstreetmap.org/copyright |
+| Webcam positions and links (`app/vendor/webcams.json`) | OpenStreetMap contributors, by `app/tools/webcams.ts` | ODbL 1.0; the pictures belong to their operators and are only linked |
 | Terrain | Mapterhorn and the surveying offices behind it | https://mapterhorn.com/attribution |
 | Aerial imagery, Bavaria | Bayerische Vermessungsverwaltung | CC BY 4.0 |
 | Weather | Open-Meteo.com, from the models of the national weather services | CC BY 4.0, https://open-meteo.com/en/licence (the hosted service is for non-commercial use) |

@@ -31,10 +31,11 @@
 <Photos />
 {#if facts.length}<h2>{t("point.title")}</h2><dl>{#each facts as f (f.k)}<div class:wide={f.wide}><dt>{f.k}</dt><dd>{f.v}{#if f.more}<small>{tied(f.more)}</small>{/if}</dd></div>{/each}</dl>{/if}
 {#if around.days.length}<h2>{t("point.days")}</h2><div class="days">{#each around.days as d}<div><b>{day(d.day)}</b><span>{t("sky." + d.sky)}</span><span class="deg">{d.max}° <i>{d.min}°</i></span><small>{d.snow ? `${d.snow} cm ❄` : `${d.rain} mm`}</small></div>{/each}</div>{/if}
+{#if around.cams.length}<h2>{t("cam.title")}</h2>{#each around.cams as c}<button class="read" onclick={() => N.openUrl(c.url)}><span>{c.name || t("cam.one")}<small>{[c.looks === null ? "" : t("cam.looks", { d: dir(c.looks) }), c.host].filter(Boolean).join(", ")}</small></span><small>{A.meters(c.m)}</small></button>{/each}{/if}
 {#if around.articles.length}<h2>{t("point.read")}</h2>{#each around.articles as a}<button class="read" onclick={() => N.openUrl(a.url)}><span>{a.title}</span><small>{A.meters(a.m)}</small></button>{/each}{/if}
 <style>
   h2{margin:16px 3px 8px}
   dl{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0}dl div{background:var(--paper2);border-radius:14px;padding:10px 13px;min-width:0}.wide{grid-column:1/-1}dt{color:var(--soft);font-size:13px}dd{margin:1px 0 0;font-size:16px;font-weight:600;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}small{display:block;font-weight:400;font-size:13px;line-height:1.35;color:var(--soft)}
   .days{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.days div{background:var(--paper2);border-radius:14px;padding:9px 6px;display:grid;justify-items:center;gap:2px;font-size:13.5px;text-align:center;font-variant-numeric:tabular-nums}.days span{color:var(--soft)}.days .deg{color:var(--ink);font-weight:600;font-size:15px}.days i{font-style:normal;font-weight:400;color:var(--soft)}
-  .read{display:flex;justify-content:space-between;align-items:baseline;gap:14px;width:100%;border:0;border-bottom:1px solid var(--line);background:none;padding:11px 3px;text-align:left;font-size:16px;color:var(--ink)}.read small{white-space:nowrap}
+  .read{display:flex;justify-content:space-between;align-items:baseline;gap:14px;width:100%;border:0;border-bottom:1px solid var(--line);background:none;padding:11px 3px;text-align:left;font-size:16px;color:var(--ink)}.read>small{white-space:nowrap}
 </style>

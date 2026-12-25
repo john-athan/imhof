@@ -11,9 +11,10 @@ function tile(x: number, y: number, z = Z): Promise<Uint8ClampedArray | null> {
 }
 const spot = (at: Pt, z: number) => { const fx = (at[0] + 180) / 360 * 2 ** z, fy = (1 - Math.asinh(Math.tan(at[1] * Math.PI / 180)) / Math.PI) / 2 * 2 ** z; return { x: Math.floor(fx), y: Math.floor(fy), q: (Math.min(SIZE - 1, Math.floor((fy % 1) * SIZE)) * SIZE + Math.min(SIZE - 1, Math.floor((fx % 1) * SIZE))) * 4 }; };
 const read = (d: Uint8ClampedArray, q: number) => d[q] * 256 + d[q + 1] + d[q + 2] / 256 - 32768;
+/** A long way is read from coarser tiles, about sixteen of them at most. */
 export async function heights(line: Pt[]): Promise<[number, number][]> {
-  const len = lengths(line), total = len[len.length - 1], n = Math.min(220, Math.max(20, Math.round(total / 30))), out: [number, number][] = [];
-  for (let i = 0; i <= n; i++) { const m = total * i / n, s = spot(pointAt(line, len, m).at, Z), d = await tile(s.x, s.y); if (d) out.push([m, read(d, s.q)]); }
+  const len = lengths(line), total = len[len.length - 1], z = Math.max(6, Math.min(Z, Math.floor(Math.log2(430000000 / total)))), n = Math.min(220, Math.max(20, Math.round(total / 30))), out: [number, number][] = [];
+  for (let i = 0; i <= n; i++) { const m = total * i / n, s = spot(pointAt(line, len, m).at, z), d = await tile(s.x, s.y, z); if (d) out.push([m, read(d, s.q)]); }
   return out;
 }
 /** Height, steepness and the way the slope faces. */

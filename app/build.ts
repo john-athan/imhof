@@ -23,6 +23,7 @@ writeFileSync(join(out, cssName), css);
 writeFileSync(join(out, "index.html"), readFileSync(join(root, "client/index.html"), "utf8").replaceAll("__CSS__", cssName).replaceAll("__JS__", js));
 cpSync(join(root, "vendor/fonts"), join(out, "fonts"), { recursive: true });
 cpSync(join(root, "vendor/voice"), join(out, "voice"), { recursive: true });
+cpSync(join(root, "vendor/webcams.json"), join(out, "webcams.json"));
 cpSync(join(root, "client/icons"), out, { recursive: true });
 const size = (p: string) => (Bun.gzipSync(readFileSync(join(out, p))).length / 1024).toFixed(0) + " KB gz";
 console.log(`main ${size(js)}, map worker ${size(worker)}, contour ${size(contour)}, router ${size(router)}`);

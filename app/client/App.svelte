@@ -1,7 +1,7 @@
 <script lang="ts">
   import { t } from "../shared/i18n";
   import { onMount } from "svelte";
-  import { around } from "./lib/around.svelte";
+  import { around } from "./lib/around.svelte"; import Conditions from "./components/Conditions.svelte";
   import Icon from "./components/Icon.svelte"; import Sheet from "./components/Sheet.svelte"; import Search from "./components/Search.svelte"; import Home from "./components/Home.svelte"; import Row from "./components/Row.svelte"; import PlaceCard from "./components/PlaceCard.svelte"; import RoutePanel from "./components/RoutePanel.svelte"; import Steps from "./components/Steps.svelte"; import Guide from "./components/Guide.svelte"; import Layers from "./components/Layers.svelte"; import Areas from "./components/Areas.svelte";
   import { s, go, home, toggleSaved } from "./lib/state.svelte"; import * as A from "./lib/actions"; import * as C from "./map/controller"; import * as N from "./lib/native"; import { getRegion } from "./lib/routing";
   import { PALETTES } from "../shared/light"; import { CREDITS } from "../shared/sources";
@@ -28,9 +28,10 @@
 
 <main bind:this={el} class="map"></main>
 {#if flying}<Guide />{:else}
-  <div class="stack" class:wide={s.wide}>
+  <div class="stack" class:wide={s.wide} class:tight={s.view === "route"}>
     {#if !s.online}<span class="off">{t("offline")}</span>{/if}
     {#if s.zoom >= 8}<button class="snow sky" class:on={s.weather} aria-pressed={s.weather} aria-label={`${t("weather")}: ${s.weather ? A.weatherText() : t("snowOff")}`} title={s.weather ? A.weatherText() : t("weatherHint")} onclick={A.toggleWeather}>{s.weather ? A.weatherShort() : "☁"}</button>{/if}
+    {#if s.view === "route"}<Conditions brief />{/if}
     {#if s.zoom >= 8}<button class="snow line" class:on={s.snow} aria-pressed={s.snow} aria-label={`${t("snow")}: ${s.snow ? A.snowText() : t("snowOff")}`} title={s.snow ? A.snowText() : t("snowHint")} onclick={A.toggleSnow}>❄{s.snow ? " " + A.snowShort() : ""}</button>{/if}
     <button aria-label={t("layers")} class:on={s.view === "layers"} onclick={() => (s.view === "layers" ? home() : go("layers", "half"))}><Icon name="layers" /></button>
     <button aria-label={t("tilt")} onclick={C.tilt}><Icon name="mountain" /></button>
@@ -62,6 +63,7 @@
   .map{position:fixed;inset:0}
   .stack{position:fixed;z-index:10;right:12px;top:calc(12px + var(--st,env(safe-area-inset-top)));display:grid;gap:10px;justify-items:end}
   .stack button,.me{width:50px;height:50px;border-radius:50%;border:0;background:var(--paper);display:grid;place-items:center;color:var(--ink);box-shadow:0 2px 14px rgb(var(--shadow)/.2)}
+  .stack.tight{gap:6px}
   .stack .on,.me.on{color:var(--accent)}
   .stack .snow{width:auto;min-width:50px;height:50px;border-radius:999px;padding:0 15px;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
   .off{background:var(--ink);color:var(--paper);border-radius:999px;padding:6px 13px;font-size:14px;font-weight:600}

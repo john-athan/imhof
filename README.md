@@ -40,7 +40,7 @@ No account, no analytics, no ads, no Google services. Your position is read on t
 | tiles.mapterhorn.com | terrain tiles of that area | relief, 3D, contour lines |
 | wmtsod1.bayernwolke.de, tiles.maps.eox.at | image tiles of that area, when the layer is on | aerial and satellite layers |
 | gibs.earthdata.nasa.gov (NASA) | the snow picture tiles of the region you look at, unless the snow line is off | snow line |
-| api.open-meteo.com | a place you open and the lowest ground near it, unless the weather is off; 25 points across the area you look at and up to 12 along a walk or ride, unless the weather is off | weather now and at the hour you start |
+| api.open-meteo.com | a place you open and the lowest ground near it, unless the weather is off; 25 points across the area you look at and up to 12 along a route, unless the weather is off | weather now and at the hour you start |
 | photon.komoot.io | the search text; coordinates of a tapped place | search, place lookup |
 | nominatim.openstreetmap.org | the OSM id of a place; coordinates of a point you mark | place details, where a point is |
 | valhalla1.openstreetmap.de (FOSSGIS) | start, end and mode of a route | routes |
