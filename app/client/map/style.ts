@@ -6,7 +6,7 @@ import { SRC } from "../../shared/sources";
 import { lang, nameKeys } from "../../shared/i18n";
 
 export type Base = "karte" | "luftbild" | "gelaende";
-export type StyleOptions = { p: Palette; base: Base; transit: boolean; night: boolean; tiles: string; terrain: boolean; exaggeration: number; snow?: number };
+export type StyleOptions = { p: Palette; base: Base; transit: boolean; night: boolean; tiles: string; terrain: boolean; exaggeration: number; snow?: number; sun?: number }; // sun: 0 to 1, how much of the light comes straight from the sun and not from the clouds
 
 const F = { text: "Imhof Text", semi: "Imhof Semi", bold: "Imhof Bold", cond: "Imhof Cond", serif: "Imhof Serif" };
 const LATIN = ["U+20-24F", "U+1E00-1EFF", "U+2010-2027", "U+2030-205E", "U+20AC"];
@@ -72,7 +72,7 @@ export function buildStyle(o: StyleOptions): StyleSpecification {
         -20, night ? "#1b2a38" : "#b4d3ac", 150, night ? "#1c2c39" : "#c3dcae", 450, night ? "#202f3b" : "#dde6b9", 900, night ? "#28343f" : "#efe0b0", 1600, night ? "#313d49" : "#e6c99f", 2400, night ? "#3d4a59" : "#dcc7bb", 3200, night ? "#52627a" : "#efeef2", 4600, night ? "#6a7f97" : "#ffffff"] } });
     if (!air) snow(night ? .5 : .94);
     const [s1, s2, h1, h2] = p.relief, a = (c: string, v: number) => c + Math.round(v * 255).toString(16).padStart(2, "0");
-    const k = air ? .35 : relief ? 1.15 : 1;
+    const k = (air ? .35 : relief ? 1.15 : 1) * (.72 + .28 * (o.sun ?? 1)); // under a closed sky the relief goes softer, but it must stay readable
     add({ id: "relief", type: "hillshade", source: "dem", layout: { visibility: air ? "none" : "visible" }, paint: {
       "hillshade-method": "multidirectional", "hillshade-illumination-anchor": "map",
       "hillshade-illumination-direction": [315, 268, 2],
@@ -232,7 +232,7 @@ export function buildStyle(o: StyleOptions): StyleSpecification {
     version: 8, name: "Imhof", sources, layers: L,
     "font-faces": faces(location.origin), projection: { type: "globe" },
     sky: { "sky-color": p.sky, "horizon-color": p.horizon, "fog-color": p.fog, "fog-ground-blend": .62, "horizon-fog-blend": .7, "sky-horizon-blend": .75, "atmosphere-blend": z(0, .9, 5, .75, 8, 0) },
-    light: { anchor: "map", position: [1.4, 315, 42], color: p.lamp, intensity: p.lampIntensity },
+    light: { anchor: "map", position: [1.4, 315, 42], color: p.lamp, intensity: p.lampIntensity * (.35 + .65 * (o.sun ?? 1)) },
     ...(o.exaggeration ? { terrain: { source: "ground", exaggeration: o.exaggeration } } : {}),
   } as any;
 }

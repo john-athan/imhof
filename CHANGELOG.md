@@ -9,6 +9,8 @@ that F-Droid shows live in `fastlane/metadata/android/en-US/changelogs/`.
 ### Added
 - Snow line: drawn on the map with its height, white ground above it; the snowflake on the map turns it off
 - Live weather in the tilted view: rain, snow above the height where it melts, clouds and wind; the button above the snowflake turns it off
+- Clouds at the heights of the forecast, so a mountain rises through them where it does outside. They shade the ground from where the sun stands, and under a closed sky buildings cast no shadow
+- The weather on the elevation profile of a walk or ride: clouds, the height where snow turns to rain, temperature and hour, for now or a start up to two weeks ahead. The map shows the weather and the light of that hour
 
 ## [0.4] - 2026-12-05
 

@@ -11,6 +11,10 @@
 - The weather is `app/shared/weather.ts` (what the answer means) and `app/client/map/sky.ts` (what falls, all on the graphics
   chip). Drops have their own height above the sea: tied to the terrain they jumped when it loaded. Judge motion by reading
   positions back (transform feedback on `gl_Position`, drops with w < 0 are behind the camera), never by screenshots.
+- Clouds are discs at the forecast's own heights above the sea (`decks` in `weather.ts`), never at a height that merely looks good:
+  people plan hikes with them. Their shade on the ground is drawn over MapLibre's terrain triangles, which `sky.ts` takes from
+  inside the library (`shade`); after a MapLibre update look at a tilted view with clouds. The weather along a route is
+  `app/shared/ahead.ts`; `A.now()` is the hour the whole map shows, sun and weather alike.
 - Move the camera with `offset`, never with `padding`: MapLibre keeps padding and adds the next one to it.
 - A tile source, API or image host needs its entry in `sources.ts` and in the CSP of `app/client/index.html`.
 - The router is `app/shared/router/` (no DOM). A change to its costs or turns gets a run of `tools/graph/referee.ts`; the

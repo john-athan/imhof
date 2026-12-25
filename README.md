@@ -19,7 +19,8 @@ Named after Eduard Imhof, who painted the Swiss relief maps. His rules are the s
 - Map, terrain and aerial imagery, flat, in 3D and as a globe. Contour lines in the terrain view.
 - Search, categories, place cards with opening hours, photos and departures.
 - The snow line, as satellites last saw it: a line on the map, white above it.
-- The weather of this quarter of an hour in the tilted view: rain, snow above the height where it melts, clouds, and the wind that slants them.
+- The weather of this quarter of an hour in the tilted view: rain, snow above the height where it melts, clouds at their forecast height with their shadows on the ground, and the wind that slants them.
+- The weather on the elevation profile of a walk or ride, for the hour you get to each place: when you are in cloud, where snow turns to rain, how cold it is.
 - Routes by car, bike, foot and public transport with live delays; elevation profile; stops on the way.
 - Turn-by-turn guidance, also with the screen off. The voice is recorded, so no speech engine is needed.
 - Without net, routes by car, bike and foot are computed on the phone inside a saved region, rerouting included.
@@ -39,7 +40,7 @@ No account, no analytics, no ads, no Google services. Your position is read on t
 | tiles.mapterhorn.com | terrain tiles of that area | relief, 3D, contour lines |
 | wmtsod1.bayernwolke.de, tiles.maps.eox.at | image tiles of that area, when the layer is on | aerial and satellite layers |
 | gibs.earthdata.nasa.gov (NASA) | the snow picture tiles of the region you look at, unless the snow line is off | snow line |
-| api.open-meteo.com | 25 points across the area you look at, unless the weather is off | live weather |
+| api.open-meteo.com | 25 points across the area you look at and up to 12 along a walk or ride, unless the weather is off | weather now and at the hour you start |
 | photon.komoot.io | the search text; coordinates of a tapped place | search, place lookup |
 | nominatim.openstreetmap.org | the OSM id of a place | place details |
 | valhalla1.openstreetmap.de (FOSSGIS) | start, end and mode of a route | routes |
@@ -67,7 +68,7 @@ The F-Droid build route is in [`fdroid-submission/dev.kaleve.imhof.yml`](fdroid-
 
 It does not know hills, time-dependent closures, or bans that run over a whole way.
 
-The weather is what the models of the national services say for the current quarter of an hour, not a radar picture: a small shower can be missing or a little off. Open-Meteo is free for non-commercial use.
+The weather is what the models of the national services say for the current quarter of an hour, not a radar picture: a small shower can be missing or a little off. Clouds are drawn where the models see at least half the sky covered at a height; against the reports of 35 airports on one morning half of the cloud bases were within 155 m, so fog in a single valley can be missed. Open-Meteo is free for non-commercial use.
 
 Not possible with open data: live traffic, reviews, street-level imagery everywhere. Search and public transport need a connection, and so do routes outside a saved region.
 

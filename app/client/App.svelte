@@ -17,7 +17,7 @@
     const net = () => (s.online = navigator.onLine); addEventListener("keydown", key); addEventListener("online", net); addEventListener("offline", net);
     return () => clearInterval(t);
   });
-  $effect(() => { s.lightChoice; s.minute; A.updateLight(); });
+  $effect(() => { s.lightChoice; s.minute; s.when; s.view; s.mode; A.updateLight(); if (!ready) return; const t = setTimeout(C.timeChanged, 350); return () => clearTimeout(t); });
   $effect(() => { const l = A.look(); if (ready) C.setLook(l); });
   $effect(() => { const u = PALETTES[s.light].ui, p = PALETTES[s.light], r = document.documentElement.style; for (const [k, v] of Object.entries(u)) r.setProperty("--" + k, v); r.setProperty("--space1", p.space[0]); r.setProperty("--space2", p.space[1]); r.setProperty("--fog", p.fog); r.colorScheme = s.light === "nacht" ? "dark" : "light"; document.querySelector('meta[name="theme-color"]')?.setAttribute("content", p.horizon); N.statusLight(s.light === "nacht" || s.base === "luftbild"); });
   const flying = $derived(s.view === "guide");

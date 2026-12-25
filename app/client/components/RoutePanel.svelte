@@ -18,6 +18,8 @@
   <div class="when"><button class:on={!s.when} onclick={() => { s.when = null; s.arrive = false; A.plan(); }}>{t("now")}</button><button class:on={!!s.when && !s.arrive} onclick={() => { s.when ??= new Date(Date.now() + 600000); s.arrive = false; A.plan(); }}>{t("depart")}</button><button class:on={s.arrive} onclick={() => { s.when ??= new Date(Date.now() + 3600000); s.arrive = true; A.plan(); }}>{t("arrive")}</button>{#if s.when}<input type="datetime-local" value={day(s.when)} onchange={e => { const d = new Date(e.currentTarget.value); if (!isNaN(d.getTime())) { s.when = d; A.plan(); } }} />{/if}</div>
 {:else if s.mode === "auto"}
   <div class="when">{#each ["motorway", "toll", "ferry"] as k}<button class:on={s.avoid[k as "toll"]} aria-pressed={!!s.avoid[k as "toll"]} onclick={() => avoid(k as "toll")}>{s.avoid[k as "toll"] ? t("without") : t("withh")} {t("avoid." + k)}</button>{/each}</div>
+{:else if s.weather}
+  <div class="when"><button class:on={!s.when} onclick={() => A.leave(null)}>{t("now")}</button><button class:on={!!s.when} onclick={() => { if (!s.when) A.leave(new Date(Math.ceil((Date.now() + 1) / 3600000) * 3600000)); }}>{t("depart")}</button>{#if s.when}<input type="datetime-local" aria-label={t("depart")} value={day(s.when)} min={day(new Date())} max={day(new Date(Date.now() + 14 * 86400000))} onchange={e => { const d = new Date(e.currentTarget.value); if (!isNaN(d.getTime())) A.leave(d); }} />{/if}</div>
 {/if}
 {#if s.routing}<div class="wait"><span></span><span></span></div>
 {:else if s.routeError}<p class="note">{s.routeError}</p><button class="ghost" onclick={A.plan}>{t("tryAgain")}</button>
@@ -31,7 +33,7 @@
   <div class="go"><button class="main" onclick={() => A.startGuide()}><Icon name="go" size={20} />{t("go")}</button><button aria-label={t("directions")} onclick={() => go("steps", "full")}><Icon name="list" /></button><button aria-label={t("testDrive")} onclick={() => A.startGuide(true)}><Icon name="play" /></button></div>
   {#each s.routes as x, i}<button class="trip" class:on={i === s.chosen} onclick={() => A.choose(i)}><span class="hd"><b>{A.minutes(x.time)}</b><span>{A.meters(x.length)}</span></span><small>{note(x, i)}</small></button>{/each}
   <p class="src">{s.own ? t("calcLocal") : t("calcServer")}</p>
-  {#if s.profile && c}<Profile data={s.profile} up={c.up} down={c.down} />{/if}
+  {#if s.profile && c}<Profile data={s.profile} up={c.up} down={c.down} ahead={Array.isArray(s.ahead) ? s.ahead : null} text={A.aheadText()} note={A.aheadNote()} />{/if}
 {/if}
 <style>
   .src{color:var(--soft);font-size:13px;padding:6px 14px}

@@ -7,6 +7,8 @@ import { Detour, Guide, remaining, type Fix } from "../../shared/nav";
 import { dist, pointAt, type Pt } from "../../shared/geo";
 import { roads } from "./routing";
 import { heights } from "../map/heights";
+import { weatherAlong } from "../map/weather";
+import { ahead, gist, pace, spots } from "../../shared/ahead";
 import { meters, minutes, clock } from "../../shared/format";
 import { CATEGORIES, categoryName, kindName } from "../../shared/names";
 import { lang, nameKeys, t } from "../../shared/i18n";
@@ -15,7 +17,8 @@ import { parseLink } from "../../shared/links";
 import type { MapGeoJSONFeature } from "maplibre-gl";
 
 /* ---- time and light ---- */
-export function now(): Date { const d = new Date(); if (s.minute !== null) d.setHours(0, s.minute, 0, 0); return d; }
+/** The hour the map shows: the slider's, else the start of the walk or ride on the screen, else now. */
+export function now(): Date { const d = (s.view === "route" || s.view === "steps") && ownPace() && s.when ? new Date(s.when) : new Date(); if (s.minute !== null) d.setHours(0, s.minute, 0, 0); return d; }
 export const look = (): C.Look => ({ base: s.base, relief3d: s.relief3d, transit: s.transit, snow: s.snow, weather: s.weather, light: s.light });
 export function updateLight() { s.light = s.lightChoice === "auto" || s.minute !== null ? C.lightHere(now()) : s.lightChoice; }
 
@@ -123,7 +126,7 @@ export function addStop() { s.stops = [...s.stops.slice(0, -1), { place: null },
 export function dropStop(i: number) { s.stops = s.stops.filter((_, k) => k !== i); plan(); }
 export function setMode(m: Mode) { s.mode = m; keep("mode", m); plan(); }
 export async function plan() {
-  rctl?.abort(); const c = (rctl = new AbortController()); s.routes = []; s.chosen = 0; s.routeError = ""; s.profile = null; C.setRoutes([], 0);
+  rctl?.abort(); const c = (rctl = new AbortController()); s.routes = []; s.chosen = 0; s.routeError = ""; s.profile = null; s.ahead = null; C.setRoutes([], 0);
   const pts = s.stops.map((_, i) => at(i)), me = s.stops.findIndex(x => x.me);
   C.setEnds(s.stops.flatMap((x, i) => { const p = at(i); return p && !x.me ? [{ at: p, label: i === s.stops.length - 1 ? "" : i === 0 ? "" : String(i), last: i === s.stops.length - 1 }] : []; }));
   if (me >= 0 && !s.fix) { s.routing = true; const t0 = Date.now(); while (!s.fix && Date.now() - t0 < 12000 && !c.signal.aborted && !s.denied) await new Promise(r => setTimeout(r, 250)); if (c.signal.aborted) return; if (!s.fix) { s.routing = false; s.routeError = t("noStart"); return; } return plan(); }
@@ -136,7 +139,25 @@ export async function plan() {
     choose(0); C.fit(r[0].line);
   } catch (e: any) { if (e.name === "AbortError") return; s.routing = false; s.routeError = e.message; }
 }
-export function choose(i: number) { s.chosen = i; C.setRoutes(s.routes, i); s.profile = null; const r = s.routes[i]; if (r && (r.mode === "bicycle" || r.mode === "pedestrian")) heights(r.line).then(h => { if (s.routes[s.chosen] === r) s.profile = h; }).catch(() => {}); }
+const ownPace = () => s.mode === "pedestrian" || s.mode === "bicycle";
+export function choose(i: number) { s.chosen = i; C.setRoutes(s.routes, i); s.profile = null; s.ahead = null; const r = s.routes[i]; if (r && (r.mode === "bicycle" || r.mode === "pedestrian")) heights(r.line).then(h => { if (s.routes[s.chosen] === r) { s.profile = h; lookAhead(); } }).catch(() => {}); }
+
+/** What the forecast says for the way: asked at a dozen places, each for the hour you get there. */
+let actl: AbortController | null = null;
+export async function lookAhead() {
+  actl?.abort(); const r = s.routes[s.chosen], p = s.profile && ($state_snapshot(s.profile) as [number, number][]); if (!s.weather || !r || !p || p.length < 2 || !ownPace()) { s.ahead = null; return; }
+  const c = (actl = new AbortController()); s.ahead = "looking";
+  try { const at = spots($state_snapshot(r.line) as Pt[], p, pace(p, r.time, r.mode === "pedestrian"), (s.when ?? new Date()).getTime()), got = ahead(at, await weatherAlong(at, c.signal)); if (!c.signal.aborted) s.ahead = got; } catch { if (!c.signal.aborted) s.ahead = "none"; }
+}
+export function leave(d: Date | null) { s.when = d; s.arrive = false; lookAhead(); }
+/** How long the climb really takes, where the router reckons much shorter. */
+export function aheadNote(): string { const a = s.ahead, r = s.routes[s.chosen]; if (!Array.isArray(a) || !r) return ""; const all = (a[a.length - 1].at - a[0].at) / 1000; return (all > r.time * 1.15 ? t("aheadPace", { t: minutes(Math.round(all / 300) * 300) }) + " " : "") + t("aheadNote"); }
+/** The weather on the way in one or two sentences. */
+export function aheadText(): string {
+  const a = s.ahead; if (a === "looking") return t("weatherLooking"); if (a === "none") return t("weatherNoAhead"); if (!a || !s.profile) return "";
+  const g = gist(a, s.profile), near = (m: number) => height(Math.round(m / 50) * 50), out = [g.whole ? t("cloudWhole") : g.inside ? t("cloudInside", { h: near(g.inside.h), a: clock(g.inside.from), b: clock(g.inside.to) }) : g.over !== null ? t("cloudOver", { h: near(g.over) }) : g.under !== null ? t("cloudUnder", { h: near(g.under) }) : t("cloudNone")];
+  if (g.wet) out.push(t(g.wet.snow ? "snowFrom" : "rainFrom", { t: clock(g.wet.at) })); return out.join(" ");
+}
 
 /* ---- guiding ---- */
 let guide: Guide | null = null, detour: Detour<Route[]> | null = null, targets: Pt[] = [], simTimer: any, lastNote = 0;
@@ -191,9 +212,11 @@ export function snowText(): string {
 }
 
 /* ---- weather ---- */
-export const toggleWeather = () => { s.weather = !s.weather; keep("weather", s.weather); };
-export const weatherShort = () => { const w = s.sky; return w ? `${w.temp}° ${t("sky." + w.sky)}` : "…"; };
+export const toggleWeather = () => { s.weather = !s.weather; keep("weather", s.weather); lookAhead(); };
+const hourText = (ms: number) => (new Date(ms).toDateString() === new Date().toDateString() ? "" : new Date(ms).toLocaleDateString(lang() === "de" ? "de-DE" : "en-US", { weekday: "short" }) + " ") + clock(ms);
+export const weatherShort = () => { const w = s.sky; return w ? `${w.hour === null ? "" : hourText(w.hour) + " "}${w.temp}° ${t("sky." + w.sky)}` : "…"; };
 export function weatherText(): string {
   const w = s.sky; if (s.zoom < 8) return t("snowCloser"); if (!w) return t("weatherNone");
-  return [`${t("sky." + w.sky)}, ${w.temp}°`, t("windAt", { n: w.wind }), w.wet > 0 ? t("snowsAbove", { h: height(w.melt) }) : ""].filter(Boolean).join(", ");
+  const low = w.decks[w.decks.length >> 1]?.[0];
+  return [`${w.hour === null ? "" : hourText(w.hour) + ": "}${t("sky." + w.sky)}, ${w.temp}°`, low ? t("cloudsAt", { h: height(Math.round(low.base / 50) * 50) }) : "", t("windAt", { n: w.wind }), w.wet > 0 ? t("snowsAbove", { h: height(w.melt) }) : ""].filter(Boolean).join(", ");
 }
