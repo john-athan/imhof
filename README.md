@@ -18,6 +18,7 @@ Named after Eduard Imhof, who painted the Swiss relief maps. His rules are the s
 
 - Map, terrain and aerial imagery, flat, in 3D and as a globe. Contour lines in the terrain view.
 - Search, categories, place cards with opening hours, photos and departures.
+- The snow line, as satellites last saw it: white above it, and in the tilted view snow falls there.
 - Routes by car, bike, foot and public transport with live delays; elevation profile; stops on the way.
 - Turn-by-turn guidance, also with the screen off. The voice is recorded, so no speech engine is needed.
 - Without net, routes by car, bike and foot are computed on the phone inside a saved region, rerouting included.
@@ -36,6 +37,7 @@ No account, no analytics, no ads, no Google services. Your position is read on t
 | tiles.openfreemap.org | the map tiles of the area you look at | map |
 | tiles.mapterhorn.com | terrain tiles of that area | relief, 3D, contour lines |
 | wmtsod1.bayernwolke.de, tiles.maps.eox.at | image tiles of that area, when the layer is on | aerial and satellite layers |
+| gibs.earthdata.nasa.gov (NASA) | the snow picture tiles of the region you look at, when the snow line is on | snow line |
 | photon.komoot.io | the search text; coordinates of a tapped place | search, place lookup |
 | nominatim.openstreetmap.org | the OSM id of a place | place details |
 | valhalla1.openstreetmap.de (FOSSGIS) | start, end and mode of a route | routes |

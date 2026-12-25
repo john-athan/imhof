@@ -6,7 +6,7 @@ import { SRC } from "../../shared/sources";
 import { nameKeys } from "../../shared/i18n";
 
 export type Base = "karte" | "luftbild" | "gelaende";
-export type StyleOptions = { p: Palette; base: Base; transit: boolean; night: boolean; tiles: string; terrain: boolean; exaggeration: number };
+export type StyleOptions = { p: Palette; base: Base; transit: boolean; night: boolean; tiles: string; terrain: boolean; exaggeration: number; snow?: number };
 
 const F = { text: "Imhof Text", semi: "Imhof Semi", bold: "Imhof Bold", cond: "Imhof Cond", serif: "Imhof Serif" };
 const LATIN = ["U+20-24F", "U+1E00-1EFF", "U+2010-2027", "U+2030-205E", "U+20AC"];
@@ -56,6 +56,13 @@ export function buildStyle(o: StyleOptions): StyleSpecification {
   V("park", "fill", "park", { minzoom: 8, filter: ["==", ["geometry-type"], "Polygon"], paint: { "fill-color": p.park, "fill-opacity": z(8, .12, 12, .16) } });
   V("parkedge", "line", "park", { minzoom: 9, filter: ["==", ["geometry-type"], "Polygon"], paint: { "line-color": p.parkInk, "line-opacity": .22, "line-width": z(9, 1, 14, 3) } });
 
+  // white above the snow line, under the light of the relief, so that a snowfield keeps its form; a fine blue edge is the line
+  function snow(strength: number) {
+    if (o.snow === undefined || o.snow === Infinity) return;
+    const a = (c: string, v: number) => c + Math.round(v * strength * 255).toString(16).padStart(2, "0"), white = night ? "#b9c8de" : "#fbfdff", edge = night ? "#8fa9d8" : "#5b6fb8", e = o.snow;
+    add({ id: "snow", type: "color-relief", source: "dem", paint: { "color-relief-opacity": z(8, 0, 9.5, 1), "color-relief-color": ["interpolate", ["linear"], ["elevation"], ...(e === -Infinity ? [-500, a(white, .9), 9000, a(white, 1)] : [e - 14, a(edge, 0), e - 4, a(edge, .6), e + 4, a(edge, .6), e + 22, a(white, .62), e + 320, a(white, 1)])] } });
+  }
+
   // relief: the hypsometric tint first, then the light from the northwest (Imhof never moved it: a relief lit from the
   // south flips into its negative)
   if (o.terrain) {
@@ -63,6 +70,7 @@ export function buildStyle(o: StyleOptions): StyleSpecification {
       "color-relief-opacity": z(2, night ? .5 : .92, 5, night ? .4 : .74, 9, night ? .2 : relief ? .6 : .3, 13, relief ? .38 : 0),
       "color-relief-color": ["interpolate", ["linear"], ["elevation"],
         -20, night ? "#1b2a38" : "#b4d3ac", 150, night ? "#1c2c39" : "#c3dcae", 450, night ? "#202f3b" : "#dde6b9", 900, night ? "#28343f" : "#efe0b0", 1600, night ? "#313d49" : "#e6c99f", 2400, night ? "#3d4a59" : "#dcc7bb", 3200, night ? "#52627a" : "#efeef2", 4600, night ? "#6a7f97" : "#ffffff"] } });
+    if (!air) snow(night ? .5 : .94);
     const [s1, s2, h1, h2] = p.relief, a = (c: string, v: number) => c + Math.round(v * 255).toString(16).padStart(2, "0");
     const k = air ? .35 : relief ? 1.15 : 1;
     add({ id: "relief", type: "hillshade", source: "dem", layout: { visibility: air ? "none" : "visible" }, paint: {
@@ -86,6 +94,7 @@ export function buildStyle(o: StyleOptions): StyleSpecification {
     add({ id: "sat", type: "raster", source: "sat", paint: { "raster-fade-duration": 200, "raster-brightness-max": night ? .62 : 1, "raster-saturation": .08 } });
     add({ id: "aerial", type: "raster", source: "aerial", minzoom: 11, paint: { "raster-fade-duration": 200, "raster-brightness-max": night ? .62 : 1, "raster-opacity": z(11, 0, 12, 1) } });
   }
+  if (air) snow(.76);
   if (relief) {
     V2("contour", p.contour, .5);
     add({ id: "contourlabel", type: "symbol", source: "contours", "source-layer": "c", minzoom: 13, filter: ["==", ["get", "i"], 1], layout: { "symbol-placement": "line", "text-field": ["to-string", ["get", "e"]], "text-font": [F.cond], "text-size": 10, "symbol-spacing": 260, "text-padding": 30 }, paint: { "text-color": p.contourInk, "text-halo-color": p.halo, "text-halo-width": 1.2 } });

@@ -11,7 +11,7 @@
 #
 # Why anti-features are empty. NonFreeNet is for network services that are
 # proprietary. Every service Imhof talks to is free or open: OpenFreeMap, Mapterhorn,
-# Photon, Nominatim, Valhalla at FOSSGIS, Transitous and Wikimedia, all
+# Photon, Nominatim, Valhalla at FOSSGIS, Transitous, Wikimedia and NASA GIBS, all
 # OpenStreetMap or open data based, none needing an account or a key. That the
 # search text and map area reach those hosts is a privacy point, spelled out in
 # the README and the store description, not an anti-feature. No Tracking: there

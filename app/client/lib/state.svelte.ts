@@ -6,6 +6,7 @@ import type { Light } from "../../shared/sun";
 import type { Base } from "../map/style";
 import type { RegionInfo } from "./routing";
 import type { Area } from "../map/tiles-math";
+import type { Snow } from "../../shared/snow";
 
 export type View = "home" | "results" | "place" | "route" | "steps" | "guide" | "layers" | "saved" | "areas" | "about";
 export type Stop = { place: Place | null; me?: boolean };
@@ -19,7 +20,7 @@ export const s = $state({
   stops: [] as Stop[], editing: null as number | null, mode: load<Mode>("mode", "bicycle"), avoid: load<Avoid>("avoid", {}), routes: [] as Route[], chosen: 0, routing: false, routeError: "", profile: null as [number, number][] | null, when: null as Date | null, arrive: false,
   fix: null as Fix | null, denied: false, follow: "off" as "off" | "place" | "guide", heading: null as number | null,
   progress: null as Progress | null, muted: load("muted", false), detour: "none" as "none" | "asking" | "failed", sim: false,
-  base: load<Base>("base", "karte"), relief3d: load("relief3d", true), transit: load("transit", false), lightChoice: load<Light | "auto">("light", "auto"), light: "mittag" as Light, minute: null as number | null,
+  base: load<Base>("base", "karte"), relief3d: load("relief3d", true), transit: load("transit", false), snow: load("snow", false), snowSeen: null as Snow | null | "looking", lightChoice: load<Light | "auto">("light", "auto"), light: "mittag" as Light, minute: null as number | null,
   bearing: 0, pitch: 0, zoom: 4, saved: load<Place[]>("saved", []), home: load<Place | null>("home", null), work: load<Place | null>("work", null), parked: load<Place | null>("parked", null), recent: load<Place[]>("recent", []),
   region: null as RegionInfo | null, server: load("server", true), own: false, taking: null as null | { done: number; all: number }, toast: "", online: navigator.onLine, area: null as null | { done: number; all: number }, areas: [] as Area[], wide: false,
 });

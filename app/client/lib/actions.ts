@@ -9,14 +9,14 @@ import { roads } from "./routing";
 import { heights } from "../map/heights";
 import { meters, minutes, clock } from "../../shared/format";
 import { CATEGORIES, categoryName, kindName } from "../../shared/names";
-import { nameKeys, t } from "../../shared/i18n";
+import { lang, nameKeys, t } from "../../shared/i18n";
 import { makiPath } from "../map/images";
 import { parseLink } from "../../shared/links";
 import type { MapGeoJSONFeature } from "maplibre-gl";
 
 /* ---- time and light ---- */
 export function now(): Date { const d = new Date(); if (s.minute !== null) d.setHours(0, s.minute, 0, 0); return d; }
-export const look = (): C.Look => ({ base: s.base, relief3d: s.relief3d, transit: s.transit, light: s.light });
+export const look = (): C.Look => ({ base: s.base, relief3d: s.relief3d, transit: s.transit, snow: s.snow, light: s.light });
 export function updateLight() { s.light = s.lightChoice === "auto" || s.minute !== null ? C.lightHere(now()) : s.lightChoice; }
 
 /* ---- position ---- */
@@ -179,3 +179,12 @@ export async function openLink(uri: string) {
 }
 export const away = (p: P.Place): string => (s.fix ? meters(dist(s.fix.at, p.at)) : "");
 export { minutes, meters, clock };
+
+/* ---- snow ---- */
+const height = (m: number) => `${m.toLocaleString(lang() === "de" ? "de-DE" : "en-US")} m`;
+export const snowShort = () => { const x = s.snowSeen; return !x || x === "looking" ? "" : x.line === Infinity ? t("snowNoneShort") : x.line === -Infinity ? t("snowValley") : height(x.line); };
+export function snowText(): string {
+  const x = s.snowSeen; if (x === "looking") return t("snowLooking"); if (s.zoom < 8) return t("snowCloser"); if (!x) return t("snowCloudy");
+  const when = x.days < 1 ? t("seenToday") : x.days < 2 ? t("seenYesterday") : t("seenDays", { n: x.days });
+  return x.line === Infinity ? t("snowNone", { when }) : x.line === -Infinity ? t("snowAll", { when }) : t("snowAbout", { h: height(x.line), when });
+}

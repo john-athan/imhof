@@ -6,6 +6,9 @@ that F-Droid shows live in `fastlane/metadata/android/en-US/changelogs/`.
 
 ## [Unreleased]
 
+### Added
+- Snow line: white ground above it, its height on the map, and falling snow over it in the tilted view; off until switched on under layers
+
 ## [0.4] - 2026-12-05
 
 First release.

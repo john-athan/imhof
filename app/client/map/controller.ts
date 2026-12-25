@@ -4,6 +4,8 @@ import { Map as GLMap, Marker, setWorkerUrl, LngLatBounds, type GeoJSONSource, t
 import { buildStyle, type Base } from "./style";
 import { installImages, pinSvg } from "./images";
 import { forgetLight, paintShadows } from "./shadows";
+import { flakes } from "./flakes";
+import { snowAt } from "./snow";
 import { installProtocols, tileTemplate } from "./tiles";
 import { PALETTES, type Palette } from "../../shared/light";
 import { lightAt, sun, type Light } from "../../shared/sun";
@@ -11,16 +13,18 @@ import type { Pt } from "../../shared/geo";
 import type { Route } from "../../shared/routes";
 import { modeColor } from "../../shared/routes";
 import type { Place } from "../../shared/places";
+import type { Snow } from "../../shared/snow";
 
 declare const __MAP_WORKER__: string;
-export type Look = { base: Base; relief3d: boolean; transit: boolean; light: Light };
-type Events = { tapPoi: (f: MapGeoJSONFeature, at: Pt) => void; tapMap: (at: Pt) => void; hold: (at: Pt) => void; moved: () => void; dragged: () => void; tapResult: (p: Place) => void; tapRoute: (i: number) => void; view: (bearing: number, pitch: number, zoom: number) => void };
+export type Look = { base: Base; relief3d: boolean; transit: boolean; snow: boolean; light: Light };
+type Events = { tapPoi: (f: MapGeoJSONFeature, at: Pt) => void; tapMap: (at: Pt) => void; hold: (at: Pt) => void; moved: () => void; dragged: () => void; tapResult: (p: Place) => void; tapRoute: (i: number) => void; view: (bearing: number, pitch: number, zoom: number) => void; snow: (s: Snow | null | "looking") => void };
 
 export let map: GLMap;
 let look: Look, tiles = "", palette: Palette, events: Events, clockNow: () => Date = () => new Date();
 const POI = ["poi-0", "poi-1", "poi-2", "poi-3", "stop", "peak", "airport", "parkname"], PLACES = ["city-1", "city-2", "city-3", "town", "village", "suburb", "hamlet", "waterpoint", "waterline"];
 
-const style = () => buildStyle({ p: palette, base: look.base, transit: look.transit, night: look.light === "nacht", tiles, terrain: true, exaggeration: look.relief3d ? 1.15 : 0 });
+const RISE = 1.15;
+const style = () => buildStyle({ p: palette, base: look.base, transit: look.transit, night: look.light === "nacht", tiles, terrain: true, exaggeration: look.relief3d ? RISE : 0, snow: look.snow ? snow?.line : undefined });
 export const pal = () => palette;
 
 export async function create(el: HTMLElement, l: Look, ev: Events, now: () => Date) {
@@ -45,10 +49,11 @@ export async function create(el: HTMLElement, l: Look, ev: Events, now: () => Da
   map.on("dragstart", () => events.dragged());
   map.on("rotatestart", e => { if (e.originalEvent) events.dragged(); });
   map.on("move", () => events.view(map.getBearing(), map.getPitch(), map.getZoom()));
-  map.on("moveend", () => { const c = map.getCenter(); localStorage.setItem("imhof.view", JSON.stringify({ c: [c.lng, c.lat], z: map.getZoom(), b: map.getBearing(), p: map.getPitch() })); events.moved(); });
+  map.on("moveend", () => { const c = map.getCenter(); localStorage.setItem("imhof.view", JSON.stringify({ c: [c.lng, c.lat], z: map.getZoom(), b: map.getBearing(), p: map.getPitch() })); events.moved(); findSnow(); });
   map.on("idle", shadows); map.on("zoom", space);
   setInterval(shadows, 60000);
   await new Promise<void>(ok => map.once("load", () => ok()));
+  events.view(map.getBearing(), map.getPitch(), map.getZoom()); findSnow();
 }
 /** Around the globe the page shows through: night sky when far out. */
 function space() { const z = map.getZoom(), el = map.getContainer(); el.style.setProperty("--space", String(Math.max(0, Math.min(1, (6 - z) / 2)))); }
@@ -63,9 +68,27 @@ export const refreshShadows = () => { lastShadow = ""; shadows(); };
 
 export function setLook(l: Look) {
   const change = JSON.stringify(l) !== JSON.stringify(look); if (!change || !map) return;
-  look = l; palette = PALETTES[l.light];
+  const first = l.snow && !look.snow; look = l; palette = PALETTES[l.light]; restyle(); if (first) findSnow();
+}
+function restyle() {
   map.setStyle(style(), { diff: true, transformStyle: (prev: any, next: any) => { for (const k of Object.keys(prev?.sources ?? {})) if (k.startsWith("x-")) next.sources[k] = prev.sources[k]; return next; } } as any);
-  lastShadow = ""; forgetLight(); repaintMarkers(); map.once("idle", () => { shadows(); if (guiding) guideMode(true); });
+  snowfall(); lastShadow = ""; forgetLight(); repaintMarkers(); map.once("idle", () => { shadows(); if (guiding) guideMode(true); });
+}
+/* ---- snow ---- */
+let snow: Snow | null = null, snowKey = "", snowStop: AbortController | null = null;
+/** Looks up the snow line around the middle of the map, again after some kilometres. */
+async function findSnow() {
+  const c = map.getCenter(); if (!look.snow || map.getZoom() < 8) return;
+  const key = `${(c.lng * 8).toFixed(0)},${(c.lat * 12).toFixed(0)}`; if (key === snowKey) return;
+  snowKey = key; snowStop?.abort(); const stop = (snowStop = new AbortController()); events.snow("looking");
+  try { const s = await snowAt([c.lng, c.lat], stop.signal); if (stop.signal.aborted) return; snow = s; if (!s) snowKey = ""; } catch { if (stop.signal.aborted) return; snow = null; snowKey = ""; }
+  events.snow(snow); if (look.snow) restyle();
+}
+/** Flakes need the raised terrain: they fall onto it. */
+function snowfall() {
+  const on = look.snow && look.relief3d && snow !== null && snow.line < Infinity && !reduce.matches, there = !!map.getLayer("x-flakes");
+  if (on && !there) map.addLayer(flakes(() => ({ line: snow?.line ?? Infinity, exaggeration: RISE, night: look.light === "nacht" })), map.getStyle().layers.find(l => l.type === "symbol")?.id);
+  else if (!on && there) map.removeLayer("x-flakes");
 }
 export function lightHere(now: Date): Light { const c = map ? map.getCenter() : { lat: 47.6, lng: 10.2 }; return lightAt(sun(now, c.lat, c.lng)); }
 export const sunHere = (now: Date) => sun(now, map.getCenter().lat, map.getCenter().lng);
