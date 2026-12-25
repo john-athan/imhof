@@ -12,7 +12,7 @@ Imhof ist eine Karte für Android ohne Google, gezeichnet nach den Schweizer Rel
 
 <b>Was sie braucht, ehrlich gesagt</b>
 
-Einen Imhof-Server gibt es nicht. Die App spricht direkt mit offenen Diensten von Gemeinschaften und öffentlichen Stellen: OpenFreeMap (Kartenkacheln aus OpenStreetMap), Mapterhorn (Gelände), Photon und Nominatim (Suche und Adressen), Valhalla beim FOSSGIS e. V. (Routen), Transitous (öffentlicher Verkehr), Wikidata, Wikipedia und Wikimedia Commons (Texte und Fotos zu Orten) die Bayerische Vermessungsverwaltung für Luftbilder und die NASA für die Schneegrenze. Diese Server sehen, was Sie ihnen fragen: den Suchtext, den Kartenausschnitt, die Koordinaten eines angetippten Ortes, Start und Ziel einer Route.
+Einen Imhof-Server gibt es nicht. Die App spricht direkt mit offenen Diensten von Gemeinschaften und öffentlichen Stellen: OpenFreeMap (Kartenkacheln aus OpenStreetMap), Mapterhorn (Gelände), Photon und Nominatim (Suche und Adressen), Valhalla beim FOSSGIS e. V. (Routen), Transitous (öffentlicher Verkehr), Wikidata, Wikipedia und Wikimedia Commons (Texte und Fotos zu Orten) die Bayerische Vermessungsverwaltung für Luftbilder die NASA für die Schneegrenze und Open-Meteo für das Wetter. Diese Server sehen, was Sie ihnen fragen: den Suchtext, den Kartenausschnitt, die Koordinaten eines angetippten Ortes, Start und Ziel einer Route.
 
 Kein Konto, keine Werbung, keine Statistik, keine Google-Dienste. Ihr Standort wird auf dem Handy gelesen, um Sie auf der Karte zu zeigen und zu führen. Er verlässt das Handy nur, wenn Sie ihn als Start einer Route nutzen oder einen Ort in Ihrer Nähe nachschlagen, wie bei jedem Routenplaner. Gespeicherte Orte und der Verlauf bleiben auf dem Gerät und gehören nicht zur Android-Sicherung.
 

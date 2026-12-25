@@ -4,8 +4,9 @@ import { Map as GLMap, Marker, setWorkerUrl, LngLatBounds, type GeoJSONSource, t
 import { buildStyle, type Base } from "./style";
 import { installImages, pinSvg } from "./images";
 import { forgetLight, paintShadows } from "./shadows";
-import { flakes } from "./flakes";
+import { skyLayer } from "./sky";
 import { snowAt } from "./snow";
+import { weatherOver, type Field } from "./weather";
 import { installProtocols, tileTemplate } from "./tiles";
 import { PALETTES, type Palette } from "../../shared/light";
 import { lightAt, sun, type Light } from "../../shared/sun";
@@ -14,10 +15,11 @@ import type { Route } from "../../shared/routes";
 import { modeColor } from "../../shared/routes";
 import type { Place } from "../../shared/places";
 import type { Snow } from "../../shared/snow";
+import type { Weather } from "../../shared/weather";
 
 declare const __MAP_WORKER__: string;
-export type Look = { base: Base; relief3d: boolean; transit: boolean; snow: boolean; light: Light };
-type Events = { tapPoi: (f: MapGeoJSONFeature, at: Pt) => void; tapMap: (at: Pt) => void; hold: (at: Pt) => void; moved: () => void; dragged: () => void; tapResult: (p: Place) => void; tapRoute: (i: number) => void; view: (bearing: number, pitch: number, zoom: number) => void; snow: (s: Snow | null | "looking") => void };
+export type Look = { base: Base; relief3d: boolean; transit: boolean; snow: boolean; weather: boolean; light: Light };
+type Events = { tapPoi: (f: MapGeoJSONFeature, at: Pt) => void; tapMap: (at: Pt) => void; hold: (at: Pt) => void; moved: () => void; dragged: () => void; tapResult: (p: Place) => void; tapRoute: (i: number) => void; view: (bearing: number, pitch: number, zoom: number) => void; snow: (s: Snow | null | "looking") => void; weather: (w: Weather | null) => void };
 
 export let map: GLMap;
 let look: Look, tiles = "", palette: Palette, events: Events, clockNow: () => Date = () => new Date();
@@ -49,11 +51,11 @@ export async function create(el: HTMLElement, l: Look, ev: Events, now: () => Da
   map.on("dragstart", () => events.dragged());
   map.on("rotatestart", e => { if (e.originalEvent) events.dragged(); });
   map.on("move", () => events.view(map.getBearing(), map.getPitch(), map.getZoom()));
-  map.on("moveend", () => { const c = map.getCenter(); localStorage.setItem("imhof.view", JSON.stringify({ c: [c.lng, c.lat], z: map.getZoom(), b: map.getBearing(), p: map.getPitch() })); events.moved(); findSnow(); });
+  map.on("moveend", () => { const c = map.getCenter(); localStorage.setItem("imhof.view", JSON.stringify({ c: [c.lng, c.lat], z: map.getZoom(), b: map.getBearing(), p: map.getPitch() })); events.moved(); findSnow(); findWeather(); });
   map.on("idle", shadows); map.on("zoom", space);
   setInterval(shadows, 60000);
   await new Promise<void>(ok => map.once("load", () => ok()));
-  events.view(map.getBearing(), map.getPitch(), map.getZoom()); findSnow();
+  events.view(map.getBearing(), map.getPitch(), map.getZoom()); findSnow(); findWeather(); setInterval(findWeather, 60000);
 }
 /** Around the globe the page shows through: night sky when far out. */
 function space() { const z = map.getZoom(), el = map.getContainer(); el.style.setProperty("--space", String(Math.max(0, Math.min(1, (6 - z) / 2)))); }
@@ -68,11 +70,11 @@ export const refreshShadows = () => { lastShadow = ""; shadows(); };
 
 export function setLook(l: Look) {
   const change = JSON.stringify(l) !== JSON.stringify(look); if (!change || !map) return;
-  const first = l.snow && !look.snow; look = l; palette = PALETTES[l.light]; restyle(); if (first) findSnow();
+  const snowOn = l.snow && !look.snow, weatherOn = l.weather && !look.weather; look = l; palette = PALETTES[l.light]; restyle(); if (snowOn) findSnow(); if (weatherOn) findWeather();
 }
 function restyle() {
   map.setStyle(style(), { diff: true, transformStyle: (prev: any, next: any) => { for (const k of Object.keys(prev?.sources ?? {})) if (k.startsWith("x-")) next.sources[k] = prev.sources[k]; return next; } } as any);
-  snowfall(); lastShadow = ""; forgetLight(); repaintMarkers(); map.once("idle", () => { shadows(); if (guiding) guideMode(true); });
+  skyOn(); lastShadow = ""; forgetLight(); repaintMarkers(); map.once("idle", () => { shadows(); if (guiding) guideMode(true); });
 }
 /* ---- snow ---- */
 let snow: Snow | null = null, snowKey = "", snowStop: AbortController | null = null;
@@ -84,11 +86,21 @@ async function findSnow() {
   try { const s = await snowAt([c.lng, c.lat], stop.signal); if (stop.signal.aborted) return; snow = s; if (!s) snowKey = ""; } catch { if (stop.signal.aborted) return; snow = null; snowKey = ""; }
   events.snow(snow); if (look.snow) restyle();
 }
-/** Flakes need the raised terrain: they fall onto it. */
-function snowfall() {
-  const on = look.snow && look.relief3d && snow !== null && snow.line < Infinity && !reduce.matches, there = !!map.getLayer("x-flakes");
-  if (on && !there) map.addLayer(flakes(() => ({ line: snow?.line ?? Infinity, exaggeration: RISE, night: look.light === "nacht" })), map.getStyle().layers.find(l => l.type === "symbol")?.id);
-  else if (!on && there) map.removeLayer("x-flakes");
+/* ---- weather ---- */
+let field: Field | null = null, weatherStop: AbortController | null = null;
+/** Asks again after fifteen minutes, or once the map has left the middle of what was asked. */
+async function findWeather() {
+  const z = map.getZoom(); if (!look.weather || z < 8 || document.hidden) return;
+  const c = map.getCenter(), el = map.getContainer(), side = Math.max(8 / 40000, Math.max(el.clientWidth, el.clientHeight) * 2.2 / (512 * 2 ** z)), x = (c.lng + 180) / 360, y = (1 - Math.asinh(Math.tan(c.lat * Math.PI / 180)) / Math.PI) / 2;
+  if (field && Date.now() - field.at < 900000 && Math.hypot(x - field.x, y - field.y) < Math.min(field.side, side) * .2 && side < field.side * 1.8 && side > field.side / 3) return;
+  weatherStop?.abort(); const stop = (weatherStop = new AbortController());
+  try { const f = await weatherOver(x, y, side, stop.signal); if (stop.signal.aborted) return; field = f; } catch { if (stop.signal.aborted) return; if (field && Date.now() - field.at > 3600000) field = null; }
+  events.weather(field); skyOn(); map.triggerRepaint();
+}
+function skyOn() {
+  const on = look.weather && field !== null && !reduce.matches, there = !!map.getLayer("x-sky");
+  if (on && !there) map.addLayer(skyLayer(() => ({ field, exaggeration: look.relief3d ? RISE : 0, night: look.light === "nacht" })), map.getStyle().layers.find(l => l.type === "symbol")?.id);
+  else if (!on && there) map.removeLayer("x-sky");
 }
 export function lightHere(now: Date): Light { const c = map ? map.getCenter() : { lat: 47.6, lng: 10.2 }; return lightAt(sun(now, c.lat, c.lng)); }
 export const sunHere = (now: Date) => sun(now, map.getCenter().lat, map.getCenter().lng);

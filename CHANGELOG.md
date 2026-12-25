@@ -7,7 +7,8 @@ that F-Droid shows live in `fastlane/metadata/android/en-US/changelogs/`.
 ## [Unreleased]
 
 ### Added
-- Snow line: white ground above it, its height on the map, and falling snow over it in the tilted view; the snowflake on the map turns it off
+- Snow line: drawn on the map with its height, white ground above it; the snowflake on the map turns it off
+- Live weather in the tilted view: rain, snow above the height where it melts, clouds and wind; the button above the snowflake turns it off
 
 ## [0.4] - 2026-12-05
 

@@ -10,7 +10,7 @@
   onMount(() => {
     A.updateLight();
     N.on({ fix: A.onFix, denied: () => { s.denied = true; s.follow = "off"; }, heading: A.onHeading, link: A.openLink, back: A.back });
-    C.create(el, A.look(), { tapPoi: A.tapPoi, tapMap: A.tapMap, hold: A.hold, moved: () => { if (s.category) s.dirty = true; A.updateLight(); }, dragged: A.stopFollow, tapResult: p => A.open(p, false), tapRoute: A.choose, view: (b, p, z) => { s.bearing = b; s.pitch = p; s.zoom = z; }, snow: x => { s.snowSeen = x; } }, A.now)
+    C.create(el, A.look(), { tapPoi: A.tapPoi, tapMap: A.tapMap, hold: A.hold, moved: () => { if (s.category) s.dirty = true; A.updateLight(); }, dragged: A.stopFollow, tapResult: p => A.open(p, false), tapRoute: A.choose, view: (b, p, z) => { s.bearing = b; s.pitch = p; s.zoom = z; }, snow: x => { s.snowSeen = x; }, weather: w => { s.sky = w; } }, A.now)
       .then(() => { ready = true; getRegion().then(r => (s.region = r)); const l = N.initialLink(); if (l) A.openLink(l); else if (!localStorage.getItem("imhof.seen")) { localStorage.setItem("imhof.seen", "1"); A.locate(); } else if (N.isApp) N.startLocation(); });
     const t = setInterval(A.updateLight, 60000);
     const key = (e: KeyboardEvent) => { if (e.key === "Escape") A.back(); if (e.key === "/" && !(e.target as HTMLElement).closest("input")) { e.preventDefault(); document.querySelector<HTMLInputElement>(".search input")?.focus(); } };
@@ -29,7 +29,8 @@
 {#if flying}<Guide />{:else}
   <div class="stack" class:wide={s.wide}>
     {#if !s.online}<span class="off">{t("offline")}</span>{/if}
-    {#if s.zoom >= 8}<button class="snow" class:on={s.snow} aria-pressed={s.snow} aria-label={`${t("snow")}: ${s.snow ? A.snowText() : t("snowOff")}`} title={s.snow ? A.snowText() : t("snowHint")} onclick={A.toggleSnow}>❄{s.snow ? " " + A.snowShort() : ""}</button>{/if}
+    {#if s.zoom >= 8}<button class="snow sky" class:on={s.weather} aria-pressed={s.weather} aria-label={`${t("weather")}: ${s.weather ? A.weatherText() : t("snowOff")}`} title={s.weather ? A.weatherText() : t("weatherHint")} onclick={A.toggleWeather}>{s.weather ? A.weatherShort() : "☁"}</button>{/if}
+    {#if s.zoom >= 8}<button class="snow line" class:on={s.snow} aria-pressed={s.snow} aria-label={`${t("snow")}: ${s.snow ? A.snowText() : t("snowOff")}`} title={s.snow ? A.snowText() : t("snowHint")} onclick={A.toggleSnow}>❄{s.snow ? " " + A.snowShort() : ""}</button>{/if}
     <button aria-label={t("layers")} class:on={s.view === "layers"} onclick={() => (s.view === "layers" ? home() : go("layers", "half"))}><Icon name="layers" /></button>
     <button aria-label={t("tilt")} onclick={C.tilt}><Icon name="mountain" /></button>
     {#if Math.abs(s.bearing) > 1 || s.pitch > 3}<button aria-label={t("north")} onclick={C.north}><svg width="26" height="26" viewBox="0 0 26 26" style:transform={`rotate(${-s.bearing}deg) rotateX(${Math.min(55, s.pitch)}deg)`} aria-hidden="true"><path d="M13 2 17 13H9Z" fill="#d23b2f" /><path d="M13 24 9 13h8Z" fill="currentColor" opacity=".45" /></svg></button>{/if}

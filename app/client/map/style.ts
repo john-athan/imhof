@@ -3,7 +3,7 @@
 import type { StyleSpecification, LayerSpecification } from "maplibre-gl";
 import type { Palette } from "../../shared/light";
 import { SRC } from "../../shared/sources";
-import { nameKeys } from "../../shared/i18n";
+import { lang, nameKeys } from "../../shared/i18n";
 
 export type Base = "karte" | "luftbild" | "gelaende";
 export type StyleOptions = { p: Palette; base: Base; transit: boolean; night: boolean; tiles: string; terrain: boolean; exaggeration: number; snow?: number };
@@ -56,11 +56,11 @@ export function buildStyle(o: StyleOptions): StyleSpecification {
   V("park", "fill", "park", { minzoom: 8, filter: ["==", ["geometry-type"], "Polygon"], paint: { "fill-color": p.park, "fill-opacity": z(8, .12, 12, .16) } });
   V("parkedge", "line", "park", { minzoom: 9, filter: ["==", ["geometry-type"], "Polygon"], paint: { "line-color": p.parkInk, "line-opacity": .22, "line-width": z(9, 1, 14, 3) } });
 
-  // white above the snow line, under the light of the relief, so that a snowfield keeps its form; a fine blue edge is the line
+  // white above the snow line, under the light of the relief, so that a snowfield keeps its form
   function snow(strength: number) {
     if (o.snow === undefined || o.snow === Infinity) return;
-    const a = (c: string, v: number) => c + Math.round(v * strength * 255).toString(16).padStart(2, "0"), white = night ? "#b9c8de" : "#fbfdff", edge = night ? "#8fa9d8" : "#5b6fb8", e = o.snow;
-    add({ id: "snow", type: "color-relief", source: "dem", paint: { "color-relief-opacity": z(8, 0, 9.5, 1), "color-relief-color": ["interpolate", ["linear"], ["elevation"], ...(e === -Infinity ? [-500, a(white, .9), 9000, a(white, 1)] : [e - 14, a(edge, 0), e - 4, a(edge, .6), e + 4, a(edge, .6), e + 22, a(white, .62), e + 320, a(white, 1)])] } });
+    const a = (v: number) => (night ? "#b9c8de" : "#fbfdff") + Math.round(v * strength * 255).toString(16).padStart(2, "0"), e = o.snow;
+    add({ id: "snow", type: "color-relief", source: "dem", paint: { "color-relief-opacity": z(8, 0, 9.5, 1), "color-relief-color": ["interpolate", ["linear"], ["elevation"], ...(e === -Infinity ? [-500, a(.9), 9000, a(1)] : [e - 6, a(0), e + 14, a(.72), e + 320, a(1)])] } });
   }
 
   // relief: the hypsometric tint first, then the light from the northwest (Imhof never moved it: a relief lit from the
@@ -139,6 +139,13 @@ export function buildStyle(o: StyleOptions): StyleSpecification {
   V("lift", "line", "transportation", { minzoom: 11, filter: cls("aerialway", "cable_car", "gondola", "chair_lift"), paint: { "line-color": p.peakInk, "line-width": 1.1, "line-dasharray": [6, 1.5] } });
   V("ferry", "line", "transportation", { minzoom: 7, filter: cls("ferry"), paint: { "line-color": p.waterInk, "line-opacity": .5, "line-dasharray": [3, 3], "line-width": 1 } });
 
+  // the snow line itself, over roads and woods
+  const drawn = o.snow !== undefined && Number.isFinite(o.snow), ice = night ? "#a9c4ff" : "#2f5fd0", rim = night ? "#0f1826" : "#ffffff";
+  if (drawn) {
+    const L2 = (id: string, paint: any) => add({ id, type: "line", source: "snowline", "source-layer": "c", minzoom: 8.5, layout: { "line-join": "round", "line-cap": "round" }, paint });
+    L2("snowline-case", { "line-color": rim, "line-opacity": .85, "line-width": z(8.5, 1.6, 12, 4.4, 16, 6) }); L2("snowline", { "line-color": ice, "line-width": z(8.5, .7, 12, 2.1, 16, 3) });
+  }
+
   // the route (data from client/map/controller.ts): under the buildings, over every road
   const R = (id: string, kinds: string[], paint: any, extra: any = {}) => add({ id, type: "line", source: "x-route", filter: ["match", ["get", "kind"], kinds, true, false], layout: { "line-cap": "round", "line-join": "round", ...extra }, paint });
   const rw = (k: number) => ze(1.4, 6, 3 * k, 12, 5 * k, 16, 9 * k, 19, 18 * k);
@@ -204,6 +211,9 @@ export function buildStyle(o: StyleOptions): StyleSpecification {
   (L.find(l => l.id === "country3") as any).filter = ["all", ["==", ["get", "class"], "country"], [">=", ["zoom"], ["match", ["get", "rank"], 1, 1, 2, 2, 3, 3, 4, 4, 5]]];
   (L.find(l => l.id === "country3") as any).minzoom = 1;
 
+  // last, so that no other name takes its place
+  if (drawn) add({ id: "snowlinelabel", type: "symbol", source: "snowline", "source-layer": "c", minzoom: 10, layout: { "symbol-placement": "line", "text-field": `❄ ${o.snow!.toLocaleString(lang() === "de" ? "de-DE" : "en-US")} m`, "text-font": [F.semi], "text-size": 12.5, "symbol-spacing": 300, "text-max-angle": 75, "text-padding": 4 }, paint: { "text-color": ice, "text-halo-color": rim, "text-halo-width": 2 } });
+
   const sources: any = {
     omt: { type: "vector", tiles: [o.tiles], minzoom: 0, maxzoom: 14, attribution: "© OpenStreetMap" },
     dem: { type: "raster-dem", tiles: [`c://${SRC.dem}`], tileSize: 512, maxzoom: 14, encoding: "terrarium" },
@@ -216,6 +226,7 @@ export function buildStyle(o: StyleOptions): StyleSpecification {
     sources.sat = { type: "raster", tiles: [SRC.satellite], tileSize: 256, maxzoom: 13 };
     sources.aerial = { type: "raster", tiles: [SRC.aerialBayern], tileSize: 256, minzoom: 11, maxzoom: 19, bounds: [8.9, 47.2, 13.9, 50.6] };
   }
+  if (drawn) sources.snowline = { type: "vector", tiles: [`contour://${o.snow}/{z}/{x}/{y}`], minzoom: 8, maxzoom: 13 };
   if (relief) sources.contours = { type: "vector", tiles: ["contour://{z}/{x}/{y}"], minzoom: 11, maxzoom: 14 };
   return {
     version: 8, name: "Imhof", sources, layers: L,

@@ -1,5 +1,5 @@
 // Where tiles come from. c://<url> looks into the downloaded areas first and only then at the network, so a saved area
-// works in flight mode; contour:// asks the contour worker.
+// works in flight mode; contour:// asks the contour worker, contour://<height>/ for the line at that height alone.
 import { addProtocol } from "maplibre-gl";
 import { SRC } from "../../shared/sources";
 import { t } from "../../shared/i18n";
@@ -36,9 +36,9 @@ export function installProtocols() {
   let worker: Worker | null = null, n = 0; const waiting = new Map<number, [(v: any) => void, (e: any) => void]>();
   addProtocol("contour", (req, abort) => new Promise((ok, no) => {
     if (!worker) { worker = new Worker(__CONTOUR_WORKER__, { type: "module" }); worker.onmessage = e => { const w = waiting.get(e.data.id); waiting.delete(e.data.id); if (w) e.data.error ? w[1](new Error(e.data.error)) : w[0]({ data: e.data.buf.buffer }); }; }
-    const [z, x, y] = req.url.slice(10).split("/").map(Number), id = ++n;
+    const path = req.url.slice(10).split("/").map(Number), [z, x, y] = path.slice(-3), only = path.length > 3 ? path[0] : undefined, id = ++n;
     waiting.set(id, [ok, no]); abort.signal.addEventListener("abort", () => { if (waiting.delete(id)) no(new DOMException("aborted", "AbortError")); });
-    worker.postMessage({ id, z, x, y });
+    worker.postMessage({ id, z, x, y, only });
   }));
 }
 

@@ -13,6 +13,7 @@
 <label class="sun"><span><Icon name="sun" size={20} />{t("sunAt", { t: hhmm(s.minute ?? nowMin()) })}</span><small>{sunText}</small><input type="range" min="0" max="1439" step="5" value={s.minute ?? nowMin()} oninput={e => { s.minute = Number(e.currentTarget.value); C.refreshShadows(); }} aria-label={t("sunLabel")} /></label>
 {#if s.minute !== null}<button class="reset" onclick={() => { s.minute = null; C.refreshShadows(); }}>{t("backToNow")}</button>{/if}
 <label class="sw"><span><b>{t("relief3d")}</b><small>{t("relief3dHint")}</small></span><input type="checkbox" checked={s.relief3d} onchange={e => { s.relief3d = e.currentTarget.checked; keep("relief3d", s.relief3d); }} /></label>
+<label class="sw"><span><b>{t("weather")}</b><small>{s.weather ? A.weatherText() : t("weatherHint")}</small></span><input type="checkbox" checked={s.weather} onchange={A.toggleWeather} /></label>
 <label class="sw"><span><b>{t("snow")}</b><small>{s.snow ? A.snowText() : t("snowHint")}</small></span><input type="checkbox" checked={s.snow} onchange={A.toggleSnow} /></label>
 <label class="sw"><span><b>{t("rails")}</b><small>{t("railsHint")}</small></span><input type="checkbox" checked={s.transit} onchange={e => { s.transit = e.currentTarget.checked; keep("transit", s.transit); }} /></label>
 <style>

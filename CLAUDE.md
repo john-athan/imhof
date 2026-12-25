@@ -7,8 +7,10 @@
 - Everything painted is in `app/client/map/style.ts` and `app/shared/light.ts`. Judge it in screenshots at phone size, in
   all four lights, flat and tilted. The relief light stays in the northwest and anchored to the map.
 - `app/shared/` has no DOM and is what the tests cover. `app/client/map/controller.ts` is the only file that touches the map.
-- The snow line is `app/shared/snow.ts` (the estimate), `app/client/map/snow.ts` (the pictures) and `flakes.ts` (the falling
-  snow, all on the graphics chip). NASA paints cloud and bare ground both transparent; only the palette tells them apart.
+- The snow line is `app/shared/snow.ts` (the estimate) and `app/client/map/snow.ts` (the pictures). NASA paints cloud and bare ground both transparent; only the palette tells them apart.
+- The weather is `app/shared/weather.ts` (what the answer means) and `app/client/map/sky.ts` (what falls, all on the graphics
+  chip). Drops have their own height above the sea: tied to the terrain they jumped when it loaded. Judge motion by reading
+  positions back (transform feedback on `gl_Position`, drops with w < 0 are behind the camera), never by screenshots.
 - Move the camera with `offset`, never with `padding`: MapLibre keeps padding and adds the next one to it.
 - A tile source, API or image host needs its entry in `sources.ts` and in the CSP of `app/client/index.html`.
 - The router is `app/shared/router/` (no DOM). A change to its costs or turns gets a run of `tools/graph/referee.ts`; the

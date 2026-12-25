@@ -16,7 +16,7 @@ import type { MapGeoJSONFeature } from "maplibre-gl";
 
 /* ---- time and light ---- */
 export function now(): Date { const d = new Date(); if (s.minute !== null) d.setHours(0, s.minute, 0, 0); return d; }
-export const look = (): C.Look => ({ base: s.base, relief3d: s.relief3d, transit: s.transit, snow: s.snow, light: s.light });
+export const look = (): C.Look => ({ base: s.base, relief3d: s.relief3d, transit: s.transit, snow: s.snow, weather: s.weather, light: s.light });
 export function updateLight() { s.light = s.lightChoice === "auto" || s.minute !== null ? C.lightHere(now()) : s.lightChoice; }
 
 /* ---- position ---- */
@@ -188,4 +188,12 @@ export function snowText(): string {
   const x = s.snowSeen; if (x === "looking") return t("snowLooking"); if (s.zoom < 8) return t("snowCloser"); if (!x) return t("snowCloudy");
   const when = x.days < 1 ? t("seenToday") : x.days < 2 ? t("seenYesterday") : t("seenDays", { n: x.days });
   return x.line === Infinity ? t("snowNone", { when }) : x.line === -Infinity ? t("snowAll", { when }) : t("snowAbout", { h: height(x.line), when });
+}
+
+/* ---- weather ---- */
+export const toggleWeather = () => { s.weather = !s.weather; keep("weather", s.weather); };
+export const weatherShort = () => { const w = s.sky; return w ? `${w.temp}° ${t("sky." + w.sky)}` : "…"; };
+export function weatherText(): string {
+  const w = s.sky; if (s.zoom < 8) return t("snowCloser"); if (!w) return t("weatherNone");
+  return [`${t("sky." + w.sky)}, ${w.temp}°`, t("windAt", { n: w.wind }), w.wet > 0 ? t("snowsAbove", { h: height(w.melt) }) : ""].filter(Boolean).join(", ");
 }

@@ -18,7 +18,8 @@ Named after Eduard Imhof, who painted the Swiss relief maps. His rules are the s
 
 - Map, terrain and aerial imagery, flat, in 3D and as a globe. Contour lines in the terrain view.
 - Search, categories, place cards with opening hours, photos and departures.
-- The snow line, as satellites last saw it: white above it, and in the tilted view snow falls there.
+- The snow line, as satellites last saw it: a line on the map, white above it.
+- The weather of this quarter of an hour in the tilted view: rain, snow above the height where it melts, clouds, and the wind that slants them.
 - Routes by car, bike, foot and public transport with live delays; elevation profile; stops on the way.
 - Turn-by-turn guidance, also with the screen off. The voice is recorded, so no speech engine is needed.
 - Without net, routes by car, bike and foot are computed on the phone inside a saved region, rerouting included.
@@ -37,7 +38,8 @@ No account, no analytics, no ads, no Google services. Your position is read on t
 | tiles.openfreemap.org | the map tiles of the area you look at | map |
 | tiles.mapterhorn.com | terrain tiles of that area | relief, 3D, contour lines |
 | wmtsod1.bayernwolke.de, tiles.maps.eox.at | image tiles of that area, when the layer is on | aerial and satellite layers |
-| gibs.earthdata.nasa.gov (NASA) | the snow picture tiles of the region you look at, when the snow line is on | snow line |
+| gibs.earthdata.nasa.gov (NASA) | the snow picture tiles of the region you look at, unless the snow line is off | snow line |
+| api.open-meteo.com | 25 points across the area you look at, unless the weather is off | live weather |
 | photon.komoot.io | the search text; coordinates of a tapped place | search, place lookup |
 | nominatim.openstreetmap.org | the OSM id of a place | place details |
 | valhalla1.openstreetmap.de (FOSSGIS) | start, end and mode of a route | routes |
@@ -64,6 +66,8 @@ The F-Droid build route is in [`fdroid-submission/dev.kaleve.imhof.yml`](fdroid-
 `app/shared/router/`, 9 KB in the app, no library. Main roads lie in coarse cells, everything else in fine ones, so a long trip reads little; shapes and names are read only for the finished route. Bavaria is 141 MB and takes half a minute to build, with western Austria 194 MB. `app/tools/graph/referee.ts` compares it with the FOSSGIS Valhalla server, one request every 1.5 seconds.
 
 It does not know hills, time-dependent closures, or bans that run over a whole way.
+
+The weather is what the models of the national services say for the current quarter of an hour, not a radar picture: a small shower can be missing or a little off. Open-Meteo is free for non-commercial use.
 
 Not possible with open data: live traffic, reviews, street-level imagery everywhere. Search and public transport need a connection, and so do routes outside a saved region.
 

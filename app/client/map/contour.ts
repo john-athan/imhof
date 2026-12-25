@@ -1,10 +1,11 @@
 // Marching squares over a (N+1) x (N+1) grid and a minimal vector tile writer. No DOM: tests run it directly.
 export type Contour = { e: number; line: number[] }; // x, y pairs in grid units
 
-export function contours(h: Float32Array, N: number, step: number): Contour[] {
+/** Every multiple of `step`, or only the height `only`. */
+export function contours(h: Float32Array, N: number, step: number, only?: number): Contour[] {
   const W = N + 1, out: Contour[] = []; let lo = Infinity, hi = -Infinity;
   for (const v of h) { if (v < lo) lo = v; if (v > hi) hi = v; }
-  for (let e = Math.ceil(lo / step) * step; e <= hi; e += step) {
+  for (let e = only ?? Math.ceil(lo / step) * step; e <= hi; e += only === undefined ? step : Infinity) {
     if (e <= 0) continue;
     const ends = new Map<number, number[]>(), lines: number[][] = [];
     const key = (x: number, y: number) => Math.round(x * 4096) * 1048576 + Math.round(y * 4096);

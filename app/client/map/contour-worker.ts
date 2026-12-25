@@ -4,7 +4,7 @@ import { contours, encodeTile } from "./contour";
 
 const steps = (z: number) => (z <= 11 ? [100, 500] : z === 12 ? [50, 250] : z === 13 ? [20, 100] : [20, 100]);
 self.onmessage = async (e: MessageEvent) => {
-  const { id, z, x, y } = e.data;
+  const { id, z, x, y, only } = e.data;
   try {
     const zz = Math.min(z, 14), r = await fetch(SRC.dem.replace("{z}", zz).replace("{x}", x).replace("{y}", y));
     if (!r.ok) throw new Error(String(r.status));
@@ -18,7 +18,7 @@ self.onmessage = async (e: MessageEvent) => {
       h[j * (N + 1) + i] = s / n;
     }
     const [step, index] = steps(z);
-    const buf = encodeTile(contours(h, N, step), N, index);
+    const buf = encodeTile(contours(h, N, step, only), N, index);
     (self as any).postMessage({ id, buf }, [buf.buffer]);
   } catch (err) { (self as any).postMessage({ id, error: String(err) }); }
 };
