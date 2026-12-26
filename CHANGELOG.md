@@ -6,6 +6,8 @@ that F-Droid shows live in `fastlane/metadata/android/en-US/changelogs/`.
 
 ## [Unreleased]
 
+## [0.7] - 2026-12-26
+
 ### Added
 - Plan a hike: enter the time on foot, how sporty you are and the longest drive one way. Imhof looks for summits, huts and views in reach, works out real trails within your level (T1 to T4) and ranks them by round trip, paths, weather and snow. It guides you to the car park, along the hike and back, and warns of nightfall and deep snow
 
