@@ -21,7 +21,7 @@ import type { Snow } from "../../shared/snow";
 
 declare const __MAP_WORKER__: string;
 export type Look = { base: Base; relief3d: boolean; transit: boolean; snow: boolean; weather: boolean; light: Light };
-type Events = { tapPoi: (f: MapGeoJSONFeature, at: Pt) => void; tapMap: (at: Pt) => void; hold: (at: Pt) => void; moved: () => void; dragged: () => void; tapResult: (p: Place) => void; tapRoute: (i: number) => void; view: (bearing: number, pitch: number, zoom: number) => void; snow: (s: Snow | null | "looking") => void; weather: (w: Field | null) => void };
+type Events = { tapPoi: (f: MapGeoJSONFeature, at: Pt) => void; tapMap: (at: Pt) => void; hold: (at: Pt) => void; moved: () => void; dragged: () => void; tapResult: (p: Place) => void; tapRoute: (i: number) => void; view: (bearing: number, pitch: number, zoom: number, lat: number) => void; snow: (s: Snow | null | "looking") => void; weather: (w: Field | null) => void };
 
 export let map: GLMap;
 let look: Look, tiles = "", palette: Palette, events: Events, clockNow: () => Date = () => new Date();
@@ -52,12 +52,12 @@ export async function create(el: HTMLElement, l: Look, ev: Events, now: () => Da
   for (const t of ["touchend", "touchcancel", "touchmove", "dragstart", "zoomstart", "pitchstart"] as const) map.on(t as any, stopHold);
   map.on("dragstart", () => events.dragged());
   map.on("rotatestart", e => { if (e.originalEvent) events.dragged(); });
-  map.on("move", () => events.view(map.getBearing(), map.getPitch(), map.getZoom()));
+  map.on("move", () => events.view(map.getBearing(), map.getPitch(), map.getZoom(), map.getCenter().lat));
   map.on("moveend", () => { const c = map.getCenter(); localStorage.setItem("imhof.view", JSON.stringify({ c: [c.lng, c.lat], z: map.getZoom(), b: map.getBearing(), p: map.getPitch() })); events.moved(); findSnow(); findWeather(); });
   map.on("idle", shadows); map.on("zoom", space);
   setInterval(shadows, 60000);
   await new Promise<void>(ok => map.once("load", () => ok()));
-  events.view(map.getBearing(), map.getPitch(), map.getZoom()); findSnow(); findWeather(); setInterval(findWeather, 60000);
+  events.view(map.getBearing(), map.getPitch(), map.getZoom(), map.getCenter().lat); findSnow(); findWeather(); setInterval(findWeather, 60000);
 }
 /** Around the globe the page shows through: night sky when far out. */
 function space() { const z = map.getZoom(), el = map.getContainer(); el.style.setProperty("--space", String(Math.max(0, Math.min(1, (6 - z) / 2)))); }

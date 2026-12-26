@@ -80,6 +80,9 @@ the credits in its own screen (`app/shared/sources.ts`).
 | Aerial imagery, Bavaria | Bayerische Vermessungsverwaltung | CC BY 4.0 |
 | Weather | Open-Meteo.com, from the models of the national weather services | CC BY 4.0, https://open-meteo.com/en/licence (the hosted service is for non-commercial use) |
 | Snow cover | NASA GIBS, VIIRS NDSI snow cover (NOAA-20, NOAA-21) | free and open, https://www.earthdata.nasa.gov/engage/open-data-services-software-policies/data-use-guidance |
+| Moon picture (`app/vendor/moon`, finer pieces from the USGS) | LROC wide angle camera global mosaic v3, NASA/GSFC/Arizona State University, USGS Astrogeology Science Center, https://doi.org/10.5066/P13URHTW | PDDL 1.0 (public domain) |
+| Names on the Moon (`app/vendor/moon/names.json`) | Gazetteer of Planetary Nomenclature, IAU and USGS, by `app/tools/moon.ts` | public domain |
+| Coastlines of the small Earth (`app/vendor/moon/earth.webp`) | Natural Earth, by way of world-atlas | public domain |
 | Satellite imagery | Sentinel-2 cloudless 2017 by EOX, modified Copernicus Sentinel data | CC BY 4.0, https://s2maps.eu (later editions are CC BY-NC-SA and not used) |
 | Search and addresses | Photon (komoot), Nominatim (OpenStreetMap) | usage policies of both |
 | Routes | Valhalla on the server of FOSSGIS e. V. | usage policy of the server |

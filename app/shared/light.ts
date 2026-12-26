@@ -61,5 +61,10 @@ const nacht: Palette = {
   route: "#9a8fff", routeCase: "#4f45b5", routeAlt: "#5d5a8c", routeAltCase: "#403d68",
 };
 
+/** The Moon has one light: that of the mosaic. Its grey is as dark as the rock really is, so it is lifted and warmed a little. */
+export const MOON = { space: ["#04060c", "#0a1020"], ink: "#f7f3e8", soft: "#d9d5ca", sea: "#c3d3ec", height: "#ecd9b8", landing: "#ffd27a", halo: "#10131a" };
+const lift = (v: number) => 255 * Math.min(1, v / 200) ** .62;
+export const MOON_TONE: RGB[] = Array.from({ length: 256 }, (_, v) => [lift(v), lift(v) * .98, lift(v) * .945].map(Math.round) as RGB);
+
 export const PALETTES: Record<Light, Palette> = { morgen, mittag, abend, nacht };
 export const lightName = (l: Light): string => t("light." + l);

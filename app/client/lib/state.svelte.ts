@@ -11,7 +11,7 @@ import type { Field } from "../map/weather";
 import type { Ahead } from "../../shared/ahead";
 import type { Appointment } from "../../shared/links";
 
-export type View = "home" | "results" | "place" | "route" | "steps" | "guide" | "layers" | "saved" | "areas" | "about";
+export type View = "home" | "results" | "place" | "route" | "steps" | "guide" | "layers" | "saved" | "areas" | "about" | "moon";
 export type Stop = { place: Place | null; me?: boolean };
 const load = <T,>(k: string, d: T): T => { try { const v = localStorage.getItem("imhof." + k); return v === null ? d : JSON.parse(v); } catch { return d; } };
 export const keep = (k: string, v: unknown) => localStorage.setItem("imhof." + k, JSON.stringify(v));
@@ -25,7 +25,7 @@ export const s = $state({
   fix: null as Fix | null, denied: false, follow: "off" as "off" | "place" | "guide", heading: null as number | null,
   progress: null as Progress | null, muted: load("muted", false), detour: "none" as "none" | "asking" | "failed", sim: false,
   base: load<Base>("base", "karte"), relief3d: load("relief3d", true), transit: load("transit", false), snow: load("snow", true), snowSeen: null as Snow | null | "looking", weather: load("weather", true), sky: null as Field | null, lightChoice: load<Light | "auto">("light", "auto"), light: "mittag" as Light, minute: null as number | null,
-  bearing: 0, pitch: 0, zoom: 4, saved: load<Place[]>("saved", []), home: load<Place | null>("home", null), work: load<Place | null>("work", null), parked: load<Place | null>("parked", null), recent: load<Place[]>("recent", []),
+  bearing: 0, pitch: 0, zoom: 4, lat: 0, saved: load<Place[]>("saved", []), home: load<Place | null>("home", null), work: load<Place | null>("work", null), parked: load<Place | null>("parked", null), recent: load<Place[]>("recent", []),
   region: null as RegionInfo | null, server: load("server", true), own: false, taking: null as null | { done: number; all: number }, toast: "", online: navigator.onLine, area: null as null | { done: number; all: number }, areas: [] as Area[], wide: false,
 });
 export function go(v: View, detent?: typeof s.detent) { if (v !== s.view) { s.back.push(s.view); if (s.back.length > 20) s.back.shift(); } s.view = v; if (detent) s.detent = detent; }

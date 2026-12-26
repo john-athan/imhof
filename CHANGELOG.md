@@ -6,6 +6,9 @@ that F-Droid shows live in `fastlane/metadata/android/en-US/changelogs/`.
 
 ## [Unreleased]
 
+### Added
+- The Moon hangs beside the globe when you zoom out, in its current phase. Tap it to explore it: a photo map down to 100 m with names and the Apollo landing sites. The overview works offline, close-ups need a connection
+
 ## [0.5] - 2026-12-25
 
 ### Added
