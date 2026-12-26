@@ -50,7 +50,7 @@
     {#if later}<p class="soft">{t("hike.tooDark")}</p>{/if}
     <button class="find" onclick={() => { edit = false; s.detent = s.wide ? s.detent : "half"; H.find(); }}><Icon name="mountain" size={22} />{t("hike.find")}</button>
   </div>{/if}
-  {#if s.hikeError}<p class="note" role="status">{s.hikeError}</p>{/if}
+  {#if s.hikeError}<p class="note" role="status">{s.hikeError}</p>{#if !edit}<button class="ghost" onclick={() => H.find()}>{t("tryAgain")}</button>{/if}{/if}
   {#each s.hikes as h, i (h.id)}
     <button class="found" onclick={() => H.pick(h)}><span class="n">{i + 1}</span><span class="what"><b>{h.goals.map(g => g.name).join(", ")}</b>
       <span class="line">{A.minutes(Math.round(h.time / 300) * 300)}, {A.meters(h.route.length)}, {t("hike.up", { h: A.height(Math.round(h.up / 10) * 10) })}</span>
