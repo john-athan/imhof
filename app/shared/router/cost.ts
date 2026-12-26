@@ -2,7 +2,7 @@
 // made of it), `cost` is what the search minimises: the same for cars, with a taste for quiet ways on a bicycle.
 import { BIKE_F, CAR_F, CLASS, classOf, cycleOf, DEST, FOOT, hardOf, LINK, ROUND, signalsOf, speedOf, surfaceOf, TOLL } from "./format";
 export type Travel = "auto" | "bicycle" | "pedestrian";
-export type Wish = { motorway?: boolean; toll?: boolean; ferry?: boolean };
+export type Wish = { motorway?: boolean; toll?: boolean; ferry?: boolean; hard?: number };
 const id = (c: (typeof CLASS)[number]) => CLASS.indexOf(c), FERRY = id("ferry"), STEPS = id("steps");
 //            motorway trunk prim sec tert uncl resid living service track cycleway path footway pedest steps ferry road bridle
 const CAR_DEF = [125, 95, 72, 66, 58, 48, 30, 10, 18, 15, 10, 8, 6, 8, 5, 18, 40, 8]; // no sign known
@@ -23,6 +23,7 @@ export function speed(a: number, t: Travel): number { // km/h
 export const allowed = (a: number, t: Travel): boolean => (a & (t === "auto" ? CAR_F : t === "bicycle" ? BIKE_F : FOOT)) !== 0;
 export const time = (a: number, dm: number, t: Travel): number => dm * .36 / speed(a, t) + signalsOf(a) * (t === "auto" ? 9 : t === "bicycle" ? 8 : 12);
 export function cost(a: number, dm: number, t: Travel, w: Wish): number {
+  if (t === "pedestrian" && w.hard !== undefined && hardOf(a) >= Math.min(w.hard, 3)) return Infinity; // T2 is 1 here; T4 to T6 are all 3, so none of them
   let c = time(a, dm, t); const k = classOf(a);
   if (t === "auto") { if (w.motorway && k === 0) c *= 8; if (w.toll && a & TOLL) c *= 8; if (a & DEST) c = c * 1.6 + 4; if (k === 9) c *= 2; }
   else if (t === "bicycle") { let f = BIKE_TASTE[k]; const y = cycleOf(a); if (k < 5 && y === 2) f = Math.min(f, 1); else if (k < 5 && y === 1) f = 1 + (f - 1) * .55; if (y === 3) f = .85; if (k > 4 && y === 2) f = Math.min(f, .9); const v = speedOf(a); if (k < 5 && y < 2 && v >= 70) f *= 1.35; c *= f; }

@@ -23,6 +23,7 @@ Named after Eduard Imhof, who painted the Swiss relief maps. His rules are the s
 - The weather of this quarter of an hour in the tilted view: rain, snow above the height where it melts, clouds at their forecast height with their shadows on the ground, and the wind that slants them.
 - The weather on the elevation profile of a walk or ride, for the hour you get to each place: when you are in cloud, where snow turns to rain, how cold it is.
 - Routes by car, bike, foot and public transport with live delays; elevation profile; stops on the way.
+- Hikes: say how long you want to walk, how sporty you are and how far you would drive, and it looks for the nicest ones from where you are. The level sets the pace and the hardest trail (T1 to T4); a hike with a harder one is dropped. Round trips, summits, huts, paths instead of tarmac, the weather and the snow at that hour decide the order. It guides you to the car park, along the trail and back.
 - Turn-by-turn guidance, also with the screen off. The voice is recorded, so no speech engine is needed.
 - Without net, routes by car, bike and foot are computed on the phone inside a saved region, rerouting included.
 - Offline areas, saved places, and links from other apps (`geo:`, `google.navigation:`, Google, Apple and OSM map links).
@@ -43,10 +44,10 @@ No account, no analytics, no ads, no Google services. Your position is read on t
 | wmtsod1.bayernwolke.de, tiles.maps.eox.at | image tiles of that area, when the layer is on | aerial and satellite layers |
 | gibs.earthdata.nasa.gov (NASA) | the snow picture tiles of the region you look at, unless the snow line is off | snow line |
 | astrogeo-ard.s3.us-west-2.amazonaws.com (USGS) | which pieces of the Moon picture you look at, only when you zoom in on the Moon | the Moon close up |
-| api.open-meteo.com | a place you open and the lowest ground near it, unless the weather is off; 25 points across the area you look at and up to 12 along a route, unless the weather is off | weather now and at the hour you start |
-| photon.komoot.io | the search text; coordinates of a tapped place | search, place lookup |
+| api.open-meteo.com | a place you open and the lowest ground near it, unless the weather is off; 25 points across the area you look at and up to 12 along a route, unless the weather is off; up to 12 goals when you look for hikes | weather now and at the hour you start |
+| photon.komoot.io | the search text; coordinates of a tapped place; up to three areas when you look for hikes | search, place lookup |
 | nominatim.openstreetmap.org | the OSM id of a place; coordinates of a point you mark | place details, where a point is |
-| valhalla1.openstreetmap.de (FOSSGIS) | start, end and mode of a route | routes |
+| valhalla1.openstreetmap.de (FOSSGIS) | start, end and mode of a route; for hikes your position, car parks, goals and the trails between them | routes, hikes |
 | api.transitous.org | start and end of a trip, optional time, a stop | public transport, departures |
 | xn--3n8h.kaleve.dev | boarding and destination stops and scheduled departure minute, only on tapping the Anzeiger link | regional trip reliability in the browser |
 | wikidata.org, wikipedia.org, commons.wikimedia.org | the wikidata id or file name of a place; coordinates of a place you open | texts, articles and photos nearby |

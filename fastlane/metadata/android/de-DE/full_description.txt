@@ -5,6 +5,7 @@ Imhof ist eine Karte für Android ohne Google, gezeichnet nach den Schweizer Rel
 • Karte, Gelände und Luftbild, flach, in 3D und als Globus, in der Geländeansicht mit Höhenlinien
 • Suche, Kategorien und Ortskarten mit Öffnungszeiten, Fotos und Abfahrten
 • Routen für Auto, Rad, zu Fuß und mit Bus und Bahn, mit Höhenprofil
+• Wanderungen planen, passend zu Zeit, Kondition und Anfahrt, auf Wegen bis zu der Schwierigkeit, die du willst
 • Abbiegehinweise, auch bei ausgeschaltetem Bildschirm, gesprochen von einer aufgenommenen Stimme, daher ohne Sprachausgabe des Systems
 • Offline-Kartengebiete: Innerhalb eines gespeicherten Gebiets rechnet das Handy Routen für Auto, Rad und Fußgänger selbst, samt Neuberechnung
 • Gespeicherte Orte und Links aus anderen Apps (geo:, Google-, Apple- und OpenStreetMap-Kartenlinks)

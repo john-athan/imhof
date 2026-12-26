@@ -1,5 +1,6 @@
 // The weather on the way: when you are where on a walk or a ride, and what the forecast says for that place, height and hour.
 import { lengths, pointAt, type Pt } from "./geo";
+import type { Tempo } from "./routes";
 import { AIR, decks, hourOf, thickness, type Deck } from "./weather";
 
 export const AHEAD = AIR + ",freezing_level_height,precipitation,apparent_temperature,wind_speed_10m,wind_gusts_10m,visibility,snow_depth";
@@ -11,15 +12,16 @@ export type Ahead = { m: number; e: number; at: number; temp: number; melt: numb
 
 /** Seconds from the start at every point of the profile. On foot by the rule of the alpine clubs: 5 km of way, 300 m up or 500 m down take an hour,
  *  and of the time for the way and the time for the height the longer one counts whole, the shorter half; never faster than the router
- *  says. A ride keeps the router's time, more of it uphill. */
-export function pace(p: Profile, seconds: number, foot: boolean): number[] {
+ *  says, unless somebody's own tempo is given. A ride keeps the router's time, more of it uphill. */
+export function pace(p: Profile, seconds: number, foot: boolean, own?: Tempo): number[] {
+  const v = own ?? { flat: 5, up: 300, down: 500 };
   const calm = p.map((_, i) => { const n = p.slice(Math.max(0, i - 2), i + 3); return n.reduce((a, x) => a + x[1], 0) / n.length; }), out = [0];
   for (let i = 1; i < p.length; i++) {
-    const way = (p[i][0] - p[i - 1][0]) * .72, rise = calm[i] - calm[i - 1];
-    if (foot) { const high = rise > 0 ? rise * 12 : -rise * 7.2; out.push(out[i - 1] + Math.max(way, high) + Math.min(way, high) / 2); }
+    const way = (p[i][0] - p[i - 1][0]) * 3.6 / v.flat, rise = calm[i] - calm[i - 1];
+    if (foot) { const high = rise > 0 ? rise * 3600 / v.up : -rise * 3600 / v.down; out.push(out[i - 1] + Math.max(way, high) + Math.min(way, high) / 2); }
     else out.push(out[i - 1] + (p[i][0] - p[i - 1][0]) + Math.max(0, rise) * 12);
   }
-  const all = out[out.length - 1] || 1; return foot && all >= seconds ? out : out.map(x => x / all * seconds);
+  const all = out[out.length - 1] || 1; return foot && (own || all >= seconds) ? out : out.map(x => x / all * seconds);
 }
 /** Up to a dozen places to ask for: evenly along the way, and the highest one. */
 export function spots(line: Pt[], p: Profile, times: number[], start: number): Spot[] {

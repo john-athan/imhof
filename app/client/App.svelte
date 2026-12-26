@@ -3,9 +3,10 @@
   import { onMount } from "svelte";
   import PlaceFiles from "./components/PlaceFiles.svelte";
   import Appointment from "./components/Appointment.svelte";
+  import HikePanel from "./components/HikePanel.svelte";
   import { around } from "./lib/around.svelte"; import Conditions from "./components/Conditions.svelte";
   import Icon from "./components/Icon.svelte"; import Sheet from "./components/Sheet.svelte"; import Search from "./components/Search.svelte"; import Home from "./components/Home.svelte"; import Row from "./components/Row.svelte"; import PlaceCard from "./components/PlaceCard.svelte"; import RoutePanel from "./components/RoutePanel.svelte"; import Steps from "./components/Steps.svelte"; import Guide from "./components/Guide.svelte"; import Layers from "./components/Layers.svelte"; import Areas from "./components/Areas.svelte"; import Moon from "./components/Moon.svelte"; import Orb from "./components/Orb.svelte";
-  import { s, go, home, toggleSaved } from "./lib/state.svelte"; import * as A from "./lib/actions"; import * as C from "./map/controller"; import * as N from "./lib/native"; import { getRegion } from "./lib/routing";
+  import { s, go, home, toggleSaved } from "./lib/state.svelte"; import * as A from "./lib/actions"; import * as C from "./map/controller"; import * as N from "./lib/native"; import * as H from "./lib/hike"; import { getRegion } from "./lib/routing";
   import { besideEarth, phase } from "../shared/moon";
   import { PALETTES } from "../shared/light"; import { CREDITS } from "../shared/sources";
   let el: HTMLElement, ready = $state(false);
@@ -14,7 +15,7 @@
   onMount(() => {
     A.updateLight();
     N.on({ fix: A.onFix, denied: () => { s.denied = true; s.follow = "off"; }, heading: A.onHeading, link: A.openLink, back: A.back });
-    C.create(el, A.look(), { tapPoi: A.tapPoi, tapMap: A.tapMap, hold: A.hold, moved: () => { if (s.category) s.dirty = true; A.updateLight(); }, dragged: A.stopFollow, tapResult: p => A.open(p, false), tapRoute: A.choose, view: (b, p, z, lat) => { s.bearing = b; s.pitch = p; s.zoom = z; s.lat = lat; }, snow: x => { s.snowSeen = x; }, weather: w => { s.sky = w; } }, A.now)
+    C.create(el, A.look(), { tapPoi: A.tapPoi, tapMap: A.tapMap, hold: A.hold, moved: () => { if (s.category) s.dirty = true; A.updateLight(); }, dragged: A.stopFollow, tapResult: p => A.open(p, false), tapRoute: i => { if (s.view !== "hike") A.choose(i); else if (!s.picked && s.hikes[i]) H.pick(s.hikes[i]); }, view: (b, p, z, lat) => { s.bearing = b; s.pitch = p; s.zoom = z; s.lat = lat; }, snow: x => { s.snowSeen = x; }, weather: w => { s.sky = w; } }, A.now)
       .then(() => { ready = true; getRegion().then(r => (s.region = r)); const l = N.initialLink(); if (l) A.openLink(l); else if (!localStorage.getItem("imhof.seen")) { localStorage.setItem("imhof.seen", "1"); A.locate(); } else if (N.isApp) N.startLocation(); });
     const t = setInterval(A.updateLight, 60000);
     const key = (e: KeyboardEvent) => { if (e.key === "Escape") A.back(); if (e.key === "/" && !(e.target as HTMLElement).closest("input")) { e.preventDefault(); document.querySelector<HTMLInputElement>(".search input")?.focus(); } };
@@ -29,7 +30,7 @@
   const ORB = 54; let size = $state({ w: innerWidth, h: innerHeight });
   const moon = $derived(s.view === "home" && !s.typing && s.editing === null && s.detent !== "full" ? besideEarth(size.w, size.h, s.zoom, s.lat, ORB, s.wide ? 398 : 0) : null);
   const moonPhase = $derived.by(() => { s.minute; return moon && phase(A.now()); });
-  const title = $derived(({ route: t("title.route"), steps: t("title.steps"), layers: t("title.layers"), saved: t("title.saved"), areas: t("title.areas"), about: t("dataFrom") } as Record<string, string>)[s.view as string] ?? "");
+  const title = $derived(({ route: t("title.route"), steps: t("title.steps"), layers: t("title.layers"), saved: t("title.saved"), areas: t("title.areas"), hike: s.picked ? s.picked.goals.map(g => g.name).join(", ") : t("hike.title"), about: t("dataFrom") } as Record<string, string>)[s.view as string] ?? "");
   const searching = $derived(s.editing !== null || s.view === "home" || s.view === "results");
 </script>
 
@@ -60,6 +61,7 @@
     {:else if s.view === "place" && s.place}<PlaceCard />
     {:else if s.view === "route"}<RoutePanel />
     {:else if s.view === "steps"}<Steps />
+    {:else if s.view === "hike"}<HikePanel />
     {:else if s.view === "layers"}<Layers />
     {:else if s.view === "areas"}<Areas />
     {:else if s.view === "saved"}<PlaceFiles />{#each s.saved as p (p.id)}<Row {p} icon="star" onpick={() => A.open(p)} />{/each}

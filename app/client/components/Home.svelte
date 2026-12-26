@@ -8,7 +8,7 @@
   {#if s.searchError}<p class="note">{s.searchError}</p>{/if}
 {:else}
   {#if s.editing === null}
-    <div class="chips" data-nodrag>{#each CATEGORIES as c (c.id)}<button class="chip" onclick={() => A.browse(c.id)}><span style:background={c.color}><Icon maki name={c.icon} size={13} /></span>{categoryName(c.id)}</button>{/each}</div>
+    <div class="chips" data-nodrag><button class="chip hike" onclick={() => go("hike", "full")}><span><Icon name="mountain" size={17} /></span>{t("hike.title")}</button>{#each CATEGORIES as c (c.id)}<button class="chip" onclick={() => A.browse(c.id)}><span style:background={c.color}><Icon maki name={c.icon} size={13} /></span>{categoryName(c.id)}</button>{/each}</div>
   {:else}<Row p={{ id: "me", name: t("me"), kind: s.fix ? t("meAcc", { m: A.meters(s.fix.acc) }) : t("meWait"), address: "", at: s.fix?.at ?? [0, 0] }} icon="locate" right=" " onpick={() => A.setStop(s.editing!, "me")} />{/if}
   {#if s.home || s.work || s.parked}
     <div class="quick">
@@ -21,7 +21,7 @@
 {/if}
 <style>
   .chips{display:flex;gap:8px;overflow-x:auto;margin:0 -16px 10px;padding:0 16px 4px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
-  .chip{display:flex;align-items:center;gap:8px;white-space:nowrap;border:0;background:var(--paper2);border-radius:999px;padding:6px 14px 6px 6px;font-weight:500;font-size:15px;min-height:40px}.chip span{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;color:#fff}
+  .chip{display:flex;align-items:center;gap:8px;white-space:nowrap;border:0;background:var(--paper2);border-radius:999px;padding:6px 14px 6px 6px;font-weight:500;font-size:15px;min-height:40px}.chip.hike{background:var(--accentSoft);color:var(--accent);font-weight:600}.chip.hike span{background:var(--accent);color:var(--onAccent)}.chip span{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;color:#fff}
   .quick{display:flex;gap:8px;margin:2px 0 8px}.quick button{flex:1;min-width:0;display:flex;gap:10px;align-items:center;text-align:left;border:0;border-radius:14px;background:var(--accentSoft);padding:11px 12px;color:var(--accent)}.quick b{display:block;font-weight:600;color:var(--ink);font-size:15px}.quick small{display:block;color:var(--soft);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.quick span{min-width:0}
   .link{display:flex;gap:13px;align-items:center;width:100%;border:0;background:none;padding:12px 7px;color:var(--soft);font-size:15px;text-align:left}
 </style>

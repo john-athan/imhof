@@ -1,12 +1,14 @@
 import { SRC } from "./sources";
 import { decode, lengths, type Pt } from "./geo";
-import { t } from "./i18n";
+import { lang, t } from "./i18n";
 
 export type Mode = "auto" | "bicycle" | "pedestrian" | "transit";
 export type Step = { type: number; text: string; voice?: string; alert?: string; after?: string; at: number; length: number; time: number; streets?: string[]; exit?: number; ramp?: string };
 export type Leg = { mode: string; from: string; to: string; fromId?: string; toId?: string; start: number; end: number; plannedStart: number; plannedEnd: number; live: boolean; cancelled: boolean; line?: string; color?: string; textColor?: string; headsign?: string; track?: string; toTrack?: string; stops: { name: string; at: number }[]; shape: Pt[]; distance: number };
-export type Route = { mode: Mode; time: number; length: number; line: Pt[]; len: number[]; steps: Step[]; ferry: boolean; toll: boolean; motorway: boolean; legs?: Leg[]; start?: number; end?: number; transfers?: number; via?: string; ends?: number[] };
-export type Avoid = { motorway?: boolean; toll?: boolean; ferry?: boolean };
+export type Route = { mode: Mode; time: number; length: number; line: Pt[]; len: number[]; steps: Step[]; ferry: boolean; toll: boolean; motorway: boolean; legs?: Leg[]; start?: number; end?: number; transfers?: number; via?: string; ends?: number[]; tempo?: Tempo; hard?: number };
+/** How somebody walks: km an hour on the flat, metres of height an hour up and down. */
+export type Tempo = { flat: number; up: number; down: number };
+export type Avoid = { motorway?: boolean; toll?: boolean; ferry?: boolean; /** the hardest trail that may be used, 1 to 6 */ hard?: number };
 type F = typeof fetch;
 
 export function fromValhalla(trip: any, mode: Mode): Route {
@@ -29,8 +31,8 @@ export function refusal(j: any, mode: Mode): string {
   return j?.error_code === 442 || j?.error_code === 171 ? t("noWay") : t("routeServerDown");
 }
 export async function drive(points: Pt[], mode: Exclude<Mode, "transit">, avoid: Avoid = {}, heading?: number, signal?: AbortSignal, f: F = fetch): Promise<Route[]> {
-  const co = mode === "auto" ? { auto: { use_highways: avoid.motorway ? 0 : 1, use_tolls: avoid.toll ? 0 : .5, use_ferry: avoid.ferry ? 0 : .5 } } : mode === "bicycle" ? { bicycle: { bicycle_type: "Hybrid", use_roads: .25, use_hills: .4, use_ferry: avoid.ferry ? 0 : .5 } } : { pedestrian: { use_ferry: avoid.ferry ? 0 : .5, max_hiking_difficulty: 4 } };
-  const body = { locations: points.map((p, i) => ({ lat: +p[1].toFixed(6), lon: +p[0].toFixed(6), type: "break", ...(i === 0 && heading !== undefined ? { heading: Math.round(heading), heading_tolerance: 60 } : {}) })), costing: mode, costing_options: co, alternates: points.length === 2 ? 2 : 0, language: "de-DE", units: "kilometers" };
+  const co = mode === "auto" ? { auto: { use_highways: avoid.motorway ? 0 : 1, use_tolls: avoid.toll ? 0 : .5, use_ferry: avoid.ferry ? 0 : .5 } } : mode === "bicycle" ? { bicycle: { bicycle_type: "Hybrid", use_roads: .25, use_hills: .4, use_ferry: avoid.ferry ? 0 : .5 } } : { pedestrian: { use_ferry: avoid.ferry ? 0 : .5, max_hiking_difficulty: avoid.hard ?? 4 } };
+  const body = { locations: points.map((p, i) => ({ lat: +p[1].toFixed(6), lon: +p[0].toFixed(6), type: "break", ...(i === 0 && heading !== undefined ? { heading: Math.round(heading), heading_tolerance: 60 } : {}) })), costing: mode, costing_options: co, alternates: points.length === 2 ? 2 : 0, language: lang() === "de" ? "de-DE" : "en-US", units: "kilometers" };
   const r = await f(SRC.valhalla + "/route", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), signal });
   const j = await r.json().catch(() => null);
   if (!r.ok || !j?.trip) throw new Error(refusal(j, mode));

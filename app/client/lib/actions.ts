@@ -17,11 +17,12 @@ import { makiPath } from "../map/images";
 import { parseLink } from "../../shared/links";
 import { isNamedPin, namedPin } from "../../shared/bookmarks";
 import { firstChoice, routeOrigin } from "../../shared/journey";
+import * as H from "./hike";
 import type { MapGeoJSONFeature } from "maplibre-gl";
 
 /* ---- time and light ---- */
 /** The hour the map shows: the slider's, else the start of the walk or ride on the screen, else now. */
-export function now(): Date { const d = (s.view === "route" || s.view === "steps") && ownPace() && s.when ? new Date(s.when) : new Date(); if (s.minute !== null) d.setHours(0, s.minute, 0, 0); return d; }
+export function now(): Date { const d = (s.view === "route" || s.view === "steps" || (s.view === "hike" && s.picked)) && ownPace() && s.when ? new Date(s.when) : new Date(); if (s.minute !== null) d.setHours(0, s.minute, 0, 0); return d; }
 export const look = (): C.Look => ({ base: s.base, relief3d: s.relief3d, transit: s.transit, snow: s.snow, weather: s.weather, light: s.light });
 export function updateLight() { s.light = s.lightChoice === "auto" || s.minute !== null ? C.lightHere(now()) : s.lightChoice; }
 
@@ -116,6 +117,7 @@ export function back(): boolean {
   if (s.view === "guide") { endGuide(); return true; }
   if (s.editing !== null) { s.editing = null; s.query = ""; s.found = []; return true; }
   const left = s.view; if (left === "home") { if (s.detent !== "peek") { s.detent = "peek"; return true; } return false; }
+  if (left === "hike") { if (s.picked) { H.pick(null); return true; } H.leave(); }
   if (left === "place") { C.setPin(null); s.place = null; detailRun++; }
   if (left === "results") { C.setResults([], "", ""); s.query = ""; s.found = []; s.category = null; }
   if (left === "route") { rctl?.abort(); s.arrival = null; C.setRoutes([], 0); C.setEnds([]); s.routes = []; s.routeError = ""; }
@@ -177,7 +179,7 @@ export async function lookAhead() {
   actl?.abort(); const r = s.routes[s.chosen], p = s.profile && ($state_snapshot(s.profile) as [number, number][]); if (!s.weather || !r || !p || p.length < 2) { s.ahead = null; return; }
   const c = (actl = new AbortController()); s.ahead = "looking";
   try {
-    const legs = r.legs && ($state_snapshot(r.legs) as typeof r.legs), times = legs ? timetable(p, legs) : pace(p, r.time, r.mode === "pedestrian");
+    const legs = r.legs && ($state_snapshot(r.legs) as typeof r.legs), times = legs ? timetable(p, legs) : pace(p, r.time, r.mode === "pedestrian", r.tempo);
     const start = legs ? legs[0].start : s.arrival ? Math.max(Date.now(), s.arrival - times[times.length - 1] * 1000) : ((ownPace() && s.when) || new Date()).getTime();
     const at = spots($state_snapshot(r.line) as Pt[], p, times, start), got = ahead(at, await weatherAlong(at, c.signal));
     if (!c.signal.aborted) s.ahead = got;
@@ -194,11 +196,13 @@ export function aheadText(): string {
 }
 
 /* ---- guiding ---- */
+/** A new way round for somebody with a tempo of their own takes as long for each metre as the planned one did. */
+const ownTempo = (n: Route, r: Route): Route => { const k = r.time / r.length * n.length / (n.time || 1); return { ...n, time: n.time * k, steps: n.steps.map(x => ({ ...x, time: x.time * k })), tempo: r.tempo, hard: r.hard }; };
 let guide: Guide | null = null, detour: Detour<Route[]> | null = null, targets: Pt[] = [], simTimer: any, lastNote = 0;
 export function startGuide(sim = false) {
   const r = $state_snapshot(s.routes[s.chosen]) as Route; if (!r || r.mode === "transit") { go("steps", "full"); return; }
   guide = new Guide(r); targets = s.stops.slice(1).map((_, i) => at(i + 1) ?? r.line[r.line.length - 1]); s.detour = "none"; s.progress = null;
-  detour = new Detour<Route[]>(() => { targets = remaining(guide!.route, targets, s.progress?.along ?? 0); return roads([s.fix!.at, ...targets], r.mode as Exclude<Mode, "transit">, s.avoid, s.fix!.heading ?? undefined, undefined, s.server, 0).then(x => x.routes); },
+  detour = new Detour<Route[]>(() => { targets = remaining(guide!.route, targets, s.progress?.along ?? 0); return roads([s.fix!.at, ...targets], r.mode as Exclude<Mode, "transit">, r.hard ? { hard: r.hard } : s.avoid, s.fix!.heading ?? undefined, undefined, s.server, 0).then(x => (r.hard ? x.routes.map(n => ownTempo(n, r)) : x.routes)); },
     n => { guide = new Guide(n[0]); s.routes = n; s.chosen = 0; C.setRoutes(n, 0); if (!s.muted) N.speak(["reroute"]); }); s.sim = sim; s.follow = "guide"; go("guide"); C.setEnds([{ at: r.line[r.line.length - 1], label: "", last: true }]); C.guideMode(true);
   N.startLocation(); N.startGuide(t("toDest", { name: s.stops[s.stops.length - 1].place?.name ?? t("destination") }));
   // Preview frames must never become the next appointment's real starting point.
@@ -220,8 +224,8 @@ async function guideStep(f: Fix) {
 export function endGuide() {
   void detour?.update(false, Date.now());
   clearInterval(simTimer); guide = null; detour = null; s.detour = "none"; s.progress = null; N.stopGuide(); C.guideMode(false); s.follow = "off"; s.sim = false; N.hush();
-  s.view = "route"; s.back = s.back.filter(v => v !== "guide" && v !== "route"); s.detent = "half";
-  const r = s.routes[s.chosen]; if (r) { C.setRoutes(s.routes, s.chosen); C.fit(r.line); } if (s.fix) C.setPosition(s.fix.at, s.fix.acc, null, false);
+  const hike = !!s.picked && s.routes[s.chosen]?.hard !== undefined; s.view = hike ? "hike" : "route"; s.back = s.back.filter(v => v !== "guide" && v !== (hike ? "hike" : "route")); s.detent = "half";
+  const r = s.routes[s.chosen]; if (r && !hike) { C.setRoutes(s.routes, s.chosen); C.fit(r.line); } if (s.fix) C.setPosition(s.fix.at, s.fix.acc, null, false);
 }
 export const eta = (sec: number) => clock(Date.now() + sec * 1000);
 

@@ -31,3 +31,9 @@ export async function landAround(at: Pt, far = 20000): Promise<{ ground: (p: Pt)
   for (let m = 0; m <= 3000; m += 200) for (let g = 0; g < 360; g += 15) { const p = beside(at, g, m), e = ground(p); if (e !== null && (!low || e < low.e)) low = { at: p, e }; }
   return { ground, low };
 }
+/** The land for a whole day's drive around, in few coarse tiles: enough to tell hills from plains and to guess a climb. */
+export async function landFar(at: Pt, far: number): Promise<(p: Pt) => number | null> {
+  const z = far > 75000 ? 8 : far > 20000 ? 9 : 10, a = spot(beside(beside(at, 0, far), 270, far), z), b = spot(beside(beside(at, 180, far), 90, far), z), all = new Map<string, Uint8ClampedArray | null>(), jobs: Promise<void>[] = [];
+  for (let x = a.x; x <= b.x; x++) for (let y = a.y; y <= b.y; y++) jobs.push(tile(x, y, z).then(d => { all.set(`${x}/${y}`, d); }, () => {})); await Promise.all(jobs);
+  return p => { const s = spot(p, z), d = all.get(`${s.x}/${s.y}`); return d ? read(d, s.q) : null; };
+}

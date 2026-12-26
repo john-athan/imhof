@@ -4,6 +4,7 @@ import { AIR, decks, FIELDS, hourOf, weather, type Answer, type Deck, type Value
 import { AHEAD, type Hours, type Spot } from "../../shared/ahead";
 import { air, DAYS, days, POINT, type Air, type Day } from "../../shared/point";
 import type { Pt } from "../../shared/geo";
+import { airOf, type Air as Outside } from "../../shared/hike";
 
 /** Points along a side: of the grid for rain and snow, and of the coarser one for the clouds, which asks for many levels. */
 export const GRID = 5, DECKS = 3;
@@ -36,4 +37,9 @@ export async function weatherAlong(spots: Spot[], signal: AbortSignal): Promise<
   const H = 3600000, from = Math.floor(spots[0].at / H) * H, to = Math.ceil(spots[spots.length - 1].at / H) * H;
   const list = await ask(`latitude=${spots.map(p => p.lat.toFixed(3))}&longitude=${spots.map(p => p.lon.toFixed(3))}&elevation=${spots.map(p => Math.round(p.e))}&hourly=${AHEAD}&start_hour=${iso(from)}&end_hour=${iso(to)}`, signal);
   return list.map(a => ({ from, hourly: a.hourly }));
+}
+/** What the hours of a walk bring at several goals, each at its own height. */
+export async function weatherAtGoals(goals: { at: Pt; e: number }[], from: number, to: number, signal: AbortSignal): Promise<Outside[]> {
+  const list = await ask(`latitude=${goals.map(g => g.at[1].toFixed(3))}&longitude=${goals.map(g => g.at[0].toFixed(3))}&elevation=${goals.map(g => Math.round(g.e))}&hourly=temperature_2m,precipitation,snow_depth,wind_gusts_10m,weather_code&start_hour=${iso(from)}&end_hour=${iso(to)}`, signal);
+  return list.map(a => airOf(a.hourly));
 }
