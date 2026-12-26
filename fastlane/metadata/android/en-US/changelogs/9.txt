@@ -1,0 +1,1 @@
+Warns when a hike, walk or ride runs before sunrise or after sunset, and says whether the Moon helps and when to leave instead. The conditions on the way now show sun, Moon and UV index, with a warning when it is high. Hikes that end in the dark rank lower. Works offline.

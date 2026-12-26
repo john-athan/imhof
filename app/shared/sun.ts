@@ -8,6 +8,10 @@ export function sun(date: Date, lat: number, lon: number): Sun {
   const g = (357.529 + 0.98560028 * d) * R, q = 280.459 + 0.98564736 * d;
   const L = (q + 1.915 * Math.sin(g) + 0.02 * Math.sin(2 * g)) * R, e = (23.439 - 0.00000036 * d) * R;
   const ra = Math.atan2(Math.cos(e) * Math.sin(L), Math.cos(L)), dec = Math.asin(Math.sin(e) * Math.sin(L));
+  return over(ra, dec, d, lat, lon);
+}
+/** How a body at that right ascension and declination (radians) stands over a place, `d` days after noon of 1 January 2000. */
+export function over(ra: number, dec: number, d: number, lat: number, lon: number): Sun {
   const gmst = (18.697374558 + 24.06570982441908 * d) * 15;
   const ha = (gmst + lon) * R - ra, f = lat * R;
   const alt = Math.asin(Math.sin(f) * Math.sin(dec) + Math.cos(f) * Math.cos(dec) * Math.cos(ha));

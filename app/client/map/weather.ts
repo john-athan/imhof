@@ -40,6 +40,6 @@ export async function weatherAlong(spots: Spot[], signal: AbortSignal): Promise<
 }
 /** What the hours of a walk bring at several goals, each at its own height. */
 export async function weatherAtGoals(goals: { at: Pt; e: number }[], from: number, to: number, signal: AbortSignal): Promise<Outside[]> {
-  const list = await ask(`latitude=${goals.map(g => g.at[1].toFixed(3))}&longitude=${goals.map(g => g.at[0].toFixed(3))}&elevation=${goals.map(g => Math.round(g.e))}&hourly=temperature_2m,precipitation,snow_depth,wind_gusts_10m,weather_code&start_hour=${iso(from)}&end_hour=${iso(to)}`, signal);
+  const list = await ask(`latitude=${goals.map(g => g.at[1].toFixed(3))}&longitude=${goals.map(g => g.at[0].toFixed(3))}&elevation=${goals.map(g => Math.round(g.e))}&hourly=temperature_2m,precipitation,snow_depth,wind_gusts_10m,weather_code,uv_index&start_hour=${iso(from)}&end_hour=${iso(to)}`, signal);
   return list.map(a => airOf(a.hourly));
 }

@@ -1,9 +1,11 @@
 <script lang="ts">
   import { t, locale } from "../../shared/i18n";
   import JourneyTime from "./JourneyTime.svelte";
-  import Icon from "./Icon.svelte"; import Profile from "./Profile.svelte"; import Conditions from "./Conditions.svelte"; import { s, go, keep } from "../lib/state.svelte"; import * as A from "../lib/actions"; import { climb, modeColor, type Mode, type Route } from "../../shared/routes";
+  import Icon from "./Icon.svelte"; import Profile from "./Profile.svelte"; import Conditions from "./Conditions.svelte"; import { s, go, keep } from "../lib/state.svelte"; import * as A from "../lib/actions"; import { nightText, uvText } from "../lib/daylight"; import { span } from "../../shared/ahead"; import { climb, modeColor, type Mode, type Route } from "../../shared/routes";
   const MODES: Mode[] = ["auto", "transit", "bicycle", "pedestrian"];
   const r = $derived(s.routes[s.chosen]), c = $derived(s.profile ? climb(s.profile) : null);
+  /** What the sky holds for a walk or a ride. Whoever leaves now for a short way sees for themselves that it is dark. */
+  const warn = $derived.by(() => { const d = s.day; if (!d) return []; const w = Array.isArray(s.ahead) && s.profile && s.profile.length > 1 ? span($state.snapshot(s.ahead) as typeof s.ahead & any[], $state.snapshot(s.profile) as [number, number][]) : null, seen = !s.when && !s.arrival && d.rise !== null && d.to - d.from < 2700000; return [seen ? "" : nightText(d), uvText(w ? w.uv : d.uv, w?.lying[1] ?? 0)].filter(Boolean); });
   const label = (i: number) => s.stops[i].me ? t("me") : s.stops[i].place?.name ?? t("pickDest");
   const day = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}T${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
   const avoid = (k: "motorway" | "toll" | "ferry") => { s.avoid = { ...s.avoid, [k]: !s.avoid[k] }; keep("avoid", s.avoid); A.plan(); };
@@ -33,12 +35,14 @@
   </button>{/each}
 {:else if r}
   <div class="go"><button class="main" onclick={() => A.startGuide()}><Icon name="go" size={20} />{t("go")}</button><button aria-label={t("directions")} onclick={() => go("steps", "full")}><Icon name="list" /></button><button aria-label={t("testDrive")} onclick={() => A.startGuide(true)}><Icon name="play" /></button></div>
+  {#each warn as x}<p class="warn">{x}</p>{/each}
   {#each s.routes as x, i}<button class="trip" class:on={i === s.chosen} onclick={() => A.choose(i)}><span class="hd"><b>{A.minutes(x.time)}</b><span>{A.meters(x.length)}</span></span><small>{note(x, i)}</small></button>{/each}
   <p class="src">{t(s.byMap ? "calcMap" : s.own ? "calcLocal" : "calcServer")}</p>
   {#if s.profile && c && r.mode !== "auto"}<Profile data={s.profile} up={c.up} down={c.down} ahead={Array.isArray(s.ahead) ? s.ahead : null} text={A.aheadText()} note={A.aheadNote()} />{:else if A.aheadText()}<p class="note">{A.aheadText()}</p>{/if}
 {/if}
 {#if r && !s.routing}<Conditions />{/if}
 <style>
+  .warn{background:var(--paper2);border-left:4px solid var(--bad);border-radius:4px 12px 12px 4px;padding:9px 12px;margin:6px 0 8px;font-size:15px}
   .src{color:var(--soft);font-size:13px;padding:6px 14px}
   .stops{display:flex;gap:6px;background:var(--paper2);border-radius:16px;padding:4px 4px 4px 0;margin-bottom:12px}.rail{flex:1;min-width:0}.stop{display:flex;align-items:center;gap:13px;width:100%;border:0;background:none;text-align:left;height:44px;padding:0 4px 0 16px;position:relative;font-size:16px;font-weight:500}.stop span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.stop.empty span{color:var(--soft)}
   .stop i{width:12px;height:12px;border-radius:50%;box-shadow:inset 0 0 0 3px var(--soft);flex:none}.stop.last i{background:var(--accent);box-shadow:none;border-radius:50% 50% 50% 0;transform:rotate(-45deg)}.stop:not(.last)::after{content:"";position:absolute;left:21px;top:31px;height:26px;border-left:2px dotted var(--soft);opacity:.6}.stop em{padding:10px;color:var(--soft)}

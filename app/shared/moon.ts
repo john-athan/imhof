@@ -1,6 +1,7 @@
 // The Moon: how it stands in the sky, and its picture cut into map tiles. The picture is the mosaic of the wide angle
 // camera of the Lunar Reconnaissance Orbiter, 100 m to the pixel, in degrees from 0 to 360 east.
 import { SIDE, type Cog } from "./cog";
+import { over, type Sun } from "./sun";
 const R = Math.PI / 180;
 /** The app carries the tiles down to here; closer ones are cut from the mosaic on the server of the USGS. */
 export const CARRIED = 3, DEEPEST = 8;
@@ -12,6 +13,15 @@ export function phase(date: Date): Phase {
   const D = (297.8501921 + 445267.1114034 * T) * R, M = (357.5291092 + 35999.0502909 * T) * R, m = (134.9633964 + 477198.8675055 * T) * R;
   const toward = 6.289 * Math.sin(m) - 2.1 * Math.sin(M) + 1.274 * Math.sin(2 * D - m) + .658 * Math.sin(2 * D) + .214 * Math.sin(2 * m) + .11 * Math.sin(D);
   const e = D + toward * R; return { lit: (1 - Math.cos(e)) / 2, waxing: Math.sin(e) > 0 };
+}
+/** Where the Moon stands, seen from the ground: the short series of the Astronomical Almanac, good to about a third of a degree.
+ *  It is so near that a place on the surface sees it up to one degree lower than the middle of the Earth would. */
+export function moon(date: Date, lat: number, lon: number): Sun {
+  const d = date.getTime() / 86400000 + 2440587.5 - 2451545, T = d / 36525, S = (a: number, b: number) => Math.sin((a + b * T) * R);
+  const l = (218.32 + 481267.881 * T + 6.29 * S(135, 477198.87) - 1.27 * S(259.3, -413335.36) + .66 * S(235.7, 890534.22) + .21 * S(269.9, 954397.74) - .19 * S(357.5, 35999.05) - .11 * S(186.5, 966404.03)) * R;
+  const b = (5.13 * S(93.3, 483202.02) + .28 * S(228.2, 960400.89) - .28 * S(318.3, 6003.15) - .17 * S(217.6, -407332.21)) * R, e = (23.439 - .0130042 * T) * R;
+  const p = over(Math.atan2(Math.sin(l) * Math.cos(e) - Math.tan(b) * Math.sin(e), Math.cos(l)), Math.asin(Math.sin(b) * Math.cos(e) + Math.cos(b) * Math.sin(e) * Math.sin(l)), d, lat, lon);
+  return { ...p, altitude: p.altitude - (.9508 + .0518 * Math.cos((135 + 477198.87 * T) * R)) * Math.cos(p.altitude * R) };
 }
 /** The dark part of a disc of radius 1 as an SVG path, north up: a growing Moon is lit from the right. */
 export function dark({ lit, waxing }: Phase): string {

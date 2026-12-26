@@ -1,0 +1,1 @@
+Warnt, wenn du auf einer Wanderung, zu Fuß oder mit dem Rad vor Sonnenaufgang oder nach Sonnenuntergang unterwegs bist, und sagt, ob der Mond scheint und wann du besser aufbrichst. Unterwegs siehst du jetzt auch Sonne, Mond und UV-Index, mit Warnung bei hohen Werten. Wanderungen, die im Dunkeln enden, stehen weiter unten. Geht auch ohne Netz.

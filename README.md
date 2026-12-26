@@ -22,8 +22,9 @@ Named after Eduard Imhof, who painted the Swiss relief maps. His rules are the s
 - The snow line, as satellites last saw it: a line on the map, white above it.
 - The weather of this quarter of an hour in the tilted view: rain, snow above the height where it melts, clouds at their forecast height with their shadows on the ground, and the wind that slants them.
 - The weather on the elevation profile of a walk or ride, for the hour you get to each place: when you are in cloud, where snow turns to rain, how cold it is.
+- Daylight on a hike, walk or ride: a warning when part of it lies before sunrise or after sunset, whether the Moon helps then, and when to leave instead; how long the sun reaches you over the mountains; the UV index, with a warning when it is high or snow adds to it.
 - Routes by car, bike, foot and public transport with live delays; elevation profile; stops on the way.
-- Hikes: say how long you want to walk, how sporty you are and how far you would drive, and it looks for the nicest ones from where you are. The level sets the pace and the hardest trail (T1 to T4); a hike with a harder one is dropped. Round trips, summits, huts, paths instead of tarmac, the weather and the snow at that hour decide the order. It guides you to the car park, along the trail and back.
+- Hikes: say how long you want to walk, how sporty you are and how far you would drive, and it looks for the nicest ones from where you are. The level sets the pace and the hardest trail (T1 to T4); a hike with a harder one is dropped. Round trips, summits, huts, paths instead of tarmac, the weather, the snow and the daylight at that hour decide the order. It guides you to the car park, along the trail and back.
 - Turn-by-turn guidance, also with the screen off. The voice is recorded, so no speech engine is needed.
 - Keeps working when a service fails or there is no connection: search, categories, routes, rerouting and hikes then come from the map tiles on the phone. A region file makes the routes exact. The app says which it used.
 - Offline areas, saved places, and links from other apps (`geo:`, `google.navigation:`, Google, Apple and OSM map links).
@@ -74,6 +75,8 @@ The F-Droid build route is in [`fdroid-submission/dev.kaleve.imhof.yml`](fdroid-
 `app/shared/router/`, 9 KB in the app, no library. Main roads lie in coarse cells, everything else in fine ones, so a long trip reads little; shapes and names are read only for the finished route. Bavaria is 141 MB and takes half a minute to build, with western Austria 194 MB. `app/tools/graph/referee.ts` compares it with the FOSSGIS Valhalla server, one request every 1.5 seconds.
 
 It does not know hills, time-dependent closures, or bans that run over a whole way.
+
+Sun and Moon are worked out on the phone, within three and five minutes of the times of the US Naval Observatory. The UV index comes from the forecast; without one it is estimated for a clear sky from the height of the sun. It does not add what height and snow do to it.
 
 The weather is what the models of the national services say for the current quarter of an hour, not a radar picture: a small shower can be missing or a little off. Clouds are drawn where the models see at least half the sky covered at a height; against the reports of 35 airports on one morning half of the cloud bases were within 155 m, so fog in a single valley can be missed. Open-Meteo is free for non-commercial use.
 

@@ -6,6 +6,14 @@ that F-Droid shows live in `fastlane/metadata/android/en-US/changelogs/`.
 
 ## [Unreleased]
 
+### Added
+- A warning when a hike, walk or ride runs before sunrise or after sunset: how long you are without sun, whether the Moon helps, and when to leave to arrive in daylight. It works without a connection, and a finish shortly before sunset is pointed out as well
+- Sun, Moon and UV index among the conditions on the way, with the time the sun reaches you over the mountains, and a warning when the UV index is high or snow makes it stronger. Without a forecast the UV index is the one of a clear sky
+
+### Changed
+- Hikes that end in the dark rank lower, and the list says how long you would walk without sun
+- The suggested start of a hike waits for sunrise, and a long hike starts earlier than eight when it would otherwise end in the dark
+
 ## [0.8] - 2026-12-26
 
 ### Added

@@ -9,6 +9,7 @@ import type { Area } from "../map/tiles-math";
 import type { Snow } from "../../shared/snow";
 import type { Field } from "../map/weather";
 import type { Ahead } from "../../shared/ahead";
+import type { Daylight } from "../../shared/daylight";
 import type { Appointment } from "../../shared/links";
 import type { Hike, Wish } from "../../shared/hike";
 
@@ -22,7 +23,7 @@ export const s = $state({
   view: "home" as View, back: [] as View[], detent: "peek" as "peek" | "half" | "full",
   query: "", typing: false, searching: false, found: [] as Place[], searchError: "", category: null as string | null, dirty: false,
   place: null as Place | null, details: null as Details | null, departures: null as { stop: string; list: Departure[] } | null, detailsLoading: false,
-  stops: [] as Stop[], editing: null as number | null, mode: load<Mode>("mode", "bicycle"), avoid: load<Avoid>("avoid", {}), routes: [] as Route[], chosen: 0, routing: false, routeError: "", profile: null as [number, number][] | null, ahead: null as Ahead[] | null | "looking" | "none", when: null as Date | null, arrive: false,
+  stops: [] as Stop[], editing: null as number | null, mode: load<Mode>("mode", "bicycle"), avoid: load<Avoid>("avoid", {}), routes: [] as Route[], chosen: 0, routing: false, routeError: "", profile: null as [number, number][] | null, ahead: null as Ahead[] | null | "looking" | "none", day: null as Daylight | null, when: null as Date | null, arrive: false,
   fix: null as Fix | null, denied: false, follow: "off" as "off" | "place" | "guide", heading: null as number | null,
   progress: null as Progress | null, muted: load("muted", false), detour: "none" as "none" | "asking" | "failed", sim: false,
   base: load<Base>("base", "karte"), relief3d: load("relief3d", true), transit: load("transit", false), snow: load("snow", true), snowSeen: null as Snow | null | "looking", weather: load("weather", true), sky: null as Field | null, lightChoice: load<Light | "auto">("light", "auto"), light: "mittag" as Light, minute: null as number | null,

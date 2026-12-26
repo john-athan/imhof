@@ -6,6 +6,7 @@ Imhof is a map for Android without Google, drawn after the Swiss relief maps of 
 • Search, categories and place cards with opening hours, photos and departures
 • Routes by car, bike, foot and public transport, with an elevation profile
 • Plan a hike for the time, the fitness and the drive you have, with trails up to the grade you want
+• Warns when a hike, walk or ride runs into the dark or the UV index is high
 • Turn-by-turn guidance, also with the screen off, spoken by a recorded voice, so no speech engine is needed
 • Works offline and when a service is down: search, routes by car, bike and foot, rerouting and hikes then come from the map saved on the phone
 • Saved places, and links from other apps (geo:, Google, Apple and OpenStreetMap map links)

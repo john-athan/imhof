@@ -11,7 +11,7 @@ import { routeOrigin } from "../../shared/journey";
 import { heights, landFar } from "../map/heights";
 import { weatherAtGoals } from "../map/weather";
 import { roads } from "./routing"; import * as F from "./fallback";
-import { t } from "../../shared/i18n";
+import { t } from "../../shared/i18n"; import { between } from "./daylight";
 
 const WANT = 5, TRIES = 8;
 let ctl: AbortController | null = null, last = 0, searched: Pt[] = [], shown = new Set<string>(), asked = "";
@@ -105,7 +105,7 @@ export async function find(more = false, again = false) {
         const k = time / (route.time || time); route = { ...route, time: Math.round(time), steps: route.steps.map(x => ({ ...x, time: x.time * k })), tempo: { flat: v.flat, up: v.up, down: v.down }, hard: v.sac };
         const hike = { id: p.goals.map(g => g.id).join("+") + "@" + (p.park?.id ?? "here"), goals: p.goals, park: p.park, from, drive: car?.time ?? 0, km: car ? car.length / 1000 : 0, route, time, up, down: dn, top: H.summit(h), loop, path: under?.path ?? .5, paved: under?.paved ?? .2, sac: sac === null ? null : Math.max(1, sac), map, sky: air.get(top(p).id) ?? null };
         if (!hike.sky) try { hike.sky = (await weatherAtGoals([{ at: top(p).at, e: high(top(p)) }], start, start + w.hours * 3600000, sig))[0]; } catch { sig.throwIfAborted(); }
-        const score = H.rate(hike, w, best); if (!score || sig.aborted) continue;
+        const foot = setOut + hike.drive * 1000, score = H.rate(hike, w, best, between(p.start, foot, foot + time * 1000).down); if (!score || sig.aborted) continue;
         p.goals.forEach(g => shown.add(g.name)); s.hikes = [...s.hikes, { ...hike, score }].sort((a, b) => b.score - a.score); down = 0; if (s.view === "hike" && !s.picked) draw(s.hikes.length === 1);
       } catch (e: any) { sig.throwIfAborted(); failed = e; failures++; if (e.message === t("routeServerDown")) down++; }
     }
@@ -121,17 +121,19 @@ function save() { try { keep("hikes", s.hikes); keep("hikeFor", s.hikeFor); } ca
 export const leaving = (at: Pt | null, now = new Date()): Date => (s.hikeWhen && s.hikeWhen > now.getTime() - 600000 ? new Date(s.hikeWhen) : (at && H.firstStart(now, at, s.hikeWish)) || now);
 /** Setting out on foot from the car park of a hike. A plan of yesterday starts now. */
 export const footAt = (h: H.Hike): number => { const at = (s.hikeFor ?? 0) + h.drive * 1000; return at > Date.now() - 3600000 ? at : Date.now(); };
+/** The daylight of a hike in the list, before its way is looked at in full. */
+export const dayOf = (h: H.Hike) => { const at = footAt(h); return between(h.route.line[0], at, at + h.time * 1000); };
 export const old = () => (s.hikeFor ?? 0) < Date.now() - 6 * 3600000;
 export function setWish(w: Partial<H.Wish>) { s.hikeWish = { ...s.hikeWish, ...w }; keep("hikeWish", s.hikeWish); }
 /** Puts the hikes, or the chosen one, on the map. */
 export function draw(look = true) {
   const h = s.picked; C.setPin(null); C.setResults([], "", "");
   if (h) { C.setEnds([...(h.park ? [{ at: h.park.at, label: "P", last: false }] : []), ...h.goals.map(g => ({ at: g.at, label: "", last: true }))]); s.mode = "pedestrian"; s.when = new Date(footAt(h)); s.routes = [plain(h.route)]; s.stops = [h.park ? { place: plain(h.park) } : { place: { ...atPoint(h.route.line[0]), name: t("start") } }, ...h.goals.map(g => ({ place: plain(g) })), { place: h.park ? plain(h.park) : { ...atPoint(h.route.line[0]), name: t("start") } }]; A.choose(0); if (look) C.fit(h.route.line); }
-  else { s.routes = []; s.profile = null; s.ahead = null; C.setRoutes(s.hikes.map(x => x.route), -1); C.setEnds(s.hikes.map((x, i) => ({ at: x.goals[0].at, label: String(i + 1), last: false }))); if (look && s.hikes.length) C.fit(s.hikes.flatMap(x => x.route.line)); }
+  else { s.routes = []; s.profile = null; s.ahead = s.day = null; C.setRoutes(s.hikes.map(x => x.route), -1); C.setEnds(s.hikes.map((x, i) => ({ at: x.goals[0].at, label: String(i + 1), last: false }))); if (look && s.hikes.length) C.fit(s.hikes.flatMap(x => x.route.line)); }
   A.updateLight();
 }
 export function pick(h: H.Hike | null) { s.picked = h ? plain(h) : null; if (h) s.detent = "half"; draw(); }
 /** Leaving the hikes: the map is empty again and the way of travel is what it was. */
-export function leave() { stop(); s.picked = null; s.routes = []; s.stops = []; s.profile = null; s.ahead = null; s.when = null; s.mode = load("mode", "bicycle"); C.setRoutes([], 0); C.setEnds([]); }
+export function leave() { stop(); s.picked = null; s.routes = []; s.stops = []; s.profile = null; s.ahead = s.day = null; s.when = null; s.mode = load("mode", "bicycle"); C.setRoutes([], 0); C.setEnds([]); }
 export function driveThere(h: H.Hike) { s.when = null; A.routeTo(h.park!, "auto"); }
 export function driveBack(h: H.Hike) { s.when = null; const near = s.home && dist(s.home.at, h.from) < 300 ? s.home : null; A.routeTo(near ?? { ...atPoint(h.from), name: t("hike.whence") }, "auto"); }

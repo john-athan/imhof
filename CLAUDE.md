@@ -29,6 +29,8 @@
   Valhalla, one in a second and a half to Photon). Never harder than asked: the limit goes to the server, the answer is checked again with
   `/trace_attributes`, and rerouting keeps it. The matrix takes 100 pairs at most, isochrones 60 minutes. Photon shuts an address
   out for an hour or more after a burst, the ordinary search with it (2026-12-26): test against recorded answers, not the service.
+- Sun, Moon and UV on a way are `app/shared/daylight.ts` (tests hold it to times of the US Naval Observatory), their words `app/client/lib/daylight.ts`.
+  They need no net and must stay that way: `lookAhead` sets `s.day` before it asks for the forecast. Only walks and rides warn of the dark.
 - The router is `app/shared/router/` (no DOM). A change to its costs or turns gets a run of `tools/graph/referee.ts`; the
   answers are kept in `router-data/referee.json`, so only changed routes ask the server. Never ask it faster than that.
 - **Nobody but `app/client/lib/fallback.ts` and `routing.ts` decides who answers**: the service, then the region file, then the map tiles.

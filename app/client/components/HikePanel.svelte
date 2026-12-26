@@ -4,7 +4,8 @@
   import { t, lang } from "../../shared/i18n";
   import Icon from "./Icon.svelte"; import Profile from "./Profile.svelte"; import Conditions from "./Conditions.svelte";
   import { s, toast } from "../lib/state.svelte"; import * as A from "../lib/actions"; import * as H from "../lib/hike"; import { center } from "../map/controller";
-  import { LEVELS, edge, type Hike } from "../../shared/hike"; import { dist, type Pt } from "../../shared/geo";
+  import { between, nightShort, nightText, uvText } from "../lib/daylight"; import { span } from "../../shared/ahead";
+  import { LEVELS, type Hike } from "../../shared/hike"; import { dist, type Pt } from "../../shared/geo";
   onMount(() => { H.draw(s.hikes.length > 0); });
   let clock = $state(Date.now()); onMount(() => { const x = setInterval(() => (clock = Date.now()), 30000); return () => clearInterval(x); });
   let edit = $state(!s.hikes.length && !s.hiking);
@@ -13,10 +14,11 @@
   const num = (n: number) => n.toFixed(1).replace(".", lang() === "de" ? "," : ".").replace(/[.,]0$/, ""), hours = (h: number) => A.minutes(h * 3600);
   const shape = (h: Hike) => t(h.loop > .6 ? "hike.loop" : h.loop > .25 ? "hike.partLoop" : "hike.same");
   const air = (h: Hike) => (h.sky && !H.old() ? h.sky : null);
-  const short = (h: Hike) => { const a = air(h); return [a && a.snow >= 5 ? t("hike.snowShort", { n: a.snow }) : "", a && a.wet >= .5 ? (a.temp < 1 ? t("hike.freshShort", { n: Math.round(a.wet * .7) || 1 }) : t("hike.rainShort", { n: Math.round(a.wet) || 1 })) : ""].filter(Boolean).join(", "); };
-  const p = $derived(s.picked), foot = $derived(p ? H.footAt(p) : 0), back = $derived(foot + (p?.time ?? 0) * 1000), dark = $derived(p ? edge(new Date(foot), p.route.line[0], true) : null);
+  const short = (h: Hike) => { const a = air(h); return [a && a.snow >= 5 ? t("hike.snowShort", { n: a.snow }) : "", a && a.wet >= .5 ? (a.temp < 1 ? t("hike.freshShort", { n: Math.round(a.wet * .7) || 1 }) : t("hike.rainShort", { n: Math.round(a.wet) || 1 })) : "", nightShort(H.dayOf(h)), a && (a.uv ?? 0) >= 5.5 ? `UV ${Math.round(a.uv!)}` : ""].filter(Boolean).join(", "); };
+  const p = $derived(s.picked), foot = $derived(p ? H.footAt(p) : 0), back = $derived(foot + (p?.time ?? 0) * 1000), uv = $derived.by(() => { const w = Array.isArray(s.ahead) && s.profile && s.profile.length > 1 ? span($state.snapshot(s.ahead) as typeof s.ahead & any[], $state.snapshot(s.profile) as [number, number][]) : null; return w ? { most: w.uv, lying: w.lying[1] } : { most: s.day?.uv ?? null, lying: 0 }; });
+  const wished = $derived.by(() => { const at = start.getTime() + w.drive * 60000; return later ? "" : nightText(between(here, at, at + w.hours * 3600000), w.drive * 60); });
   const off = $derived(p && s.fix ? dist($state.snapshot(s.fix.at) as Pt, p.route.line[0]) : null), there = $derived(off !== null && off < 1500);
-  const warn = $derived.by(() => { if (!p) return []; const a = air(p); return [dark && back > dark.getTime() ? t("hike.dark", { t: A.clock(dark) }) : "", a && a.snow >= 10 ? t("hike.snow", { n: a.snow }) : "", a && a.code >= 95 ? t("hike.storm") : "", a && !Array.isArray(s.ahead) && a.wet >= 1 ? t("hike.rain", { n: Math.round(a.wet) }) : "", a && !Array.isArray(s.ahead) && a.gusts >= 60 ? t("hike.gusts", { n: a.gusts }) : ""].filter(Boolean); });
+  const warn = $derived.by(() => { if (!p) return []; const a = air(p); return [nightText(s.day, p.park && !there ? p.drive : 0), uvText(uv.most, Math.max(uv.lying, (a?.snow ?? 0) / 100)), a && a.snow >= 10 ? t("hike.snow", { n: a.snow }) : "", a && a.code >= 95 ? t("hike.storm") : "", a && !Array.isArray(s.ahead) && a.wet >= 1 ? t("hike.rain", { n: Math.round(a.wet) }) : "", a && !Array.isArray(s.ahead) && a.gusts >= 60 ? t("hike.gusts", { n: a.gusts }) : ""].filter(Boolean); });
   const walk = () => { if (there) A.startGuide(); else toast(off === null ? t("noStart") : t("hike.farOff", { d: A.meters(off) })); };
 </script>
 {#if p}
@@ -48,7 +50,7 @@
     <p class="soft">{t("hike.levelNote", { v: num(v.flat), u: v.up, n: v.sac, s: t("hike.s" + v.sac) })}</p>
     <label><span>{t("hike.maxDrive")}<b>{w.drive ? A.minutes(w.drive * 60) : t("hike.noDrive")}</b></span><input type="range" min="0" max="150" step="15" value={w.drive} oninput={e => H.setWish({ drive: +e.currentTarget.value })} /></label>
     <div class="when"><span>{t("hike.leave")}</span>{#if s.hikeWhen || later}<button onclick={() => (s.hikeWhen = Date.now())}>{t("now")}</button>{/if}<input type="datetime-local" aria-label={t("hike.leave")} value={day(start)} min={day(new Date(clock))} max={day(new Date(clock + 10 * 86400000))} onchange={e => { const d = new Date(e.currentTarget.value); if (!isNaN(d.getTime())) s.hikeWhen = d.getTime(); }} /></div>
-    {#if later}<p class="soft">{t("hike.tooDark")}</p>{/if}
+    {#if later}<p class="soft">{t("hike.tooDark")}</p>{:else if wished}<p class="warn">{wished}</p>{/if}
     <button class="find" onclick={() => { edit = false; s.detent = s.wide ? s.detent : "half"; H.find(); }}><Icon name="mountain" size={22} />{t("hike.find")}</button>
   </div>{/if}
   {#if s.hikeError}<p class="note" role="status">{s.hikeError}</p>{#if !edit}<button class="ghost" onclick={() => H.find()}>{t("tryAgain")}</button>{/if}{/if}

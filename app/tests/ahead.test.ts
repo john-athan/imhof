@@ -34,10 +34,10 @@ test("a deck glides to its neighbour, one without a neighbour ends halfway", () 
 });
 
 test("the span of the way: least and most, what falls, and how long it is in cloud", () => {
-  const w = span(walk(h => (h >= 1500 && h < 2500 ? 100 : 0), { precipitation: 2, wind_speed_10m: 12, wind_gusts_10m: 48, apparent_temperature: -4, visibility: 900, snow_depth: .2 }), hill);
+  const w = span(walk(h => (h >= 1500 && h < 2500 ? 100 : 0), { precipitation: 2, wind_speed_10m: 12, wind_gusts_10m: 48, apparent_temperature: -4, visibility: 900, snow_depth: .2, uv_index: 6.4 }), hill); expect(w.uv!.most).toBeCloseTo(6.4);
   expect(w.e).toEqual([600, 1600]); expect(w.feels).toBeCloseTo(-4); expect(w.gusts.most).toBeCloseTo(48); expect(w.wind[1]).toBeCloseTo(12); expect(w.sight).toEqual([900, 900]); expect(w.lying[1]).toBeCloseTo(.2);
   expect(w.rain).toBeGreaterThan(3); expect(w.snow).toBeGreaterThan(1); expect(w.rain + w.snow / .7).toBeCloseTo(2 * pace(hill, 7200, true)[100] / 3600, 0); expect(w.wet![0]).toBe(T0); // rain below 1250 m, snow above
-  expect(w.cloud).toBeGreaterThan(.1); expect(w.cloud).toBeLessThan(.6); const dry = span(walk(() => 0), hill); expect(dry).toMatchObject({ rain: 0, snow: 0, wet: null, cloud: 0, base: null, sight: null });
+  expect(w.cloud).toBeGreaterThan(.1); expect(w.cloud).toBeLessThan(.6); const dry = span(walk(() => 0), hill); expect(dry).toMatchObject({ rain: 0, snow: 0, wet: null, cloud: 0, base: null, sight: null, uv: null });
 });
 test("a road goes through the mountain, not over it", () => {
   const p: Profile = [[0, 1000], [1000, 1010], [3000, 2400], [5000, 1050], [6000, 1040]], g = graded(p); expect(g[2][1]).toBeCloseTo(1210); expect(g[0]).toEqual([0, 1000]); expect(graded(hill.map(x => [x[0], x[1] / 4]))[50][1]).toBe(400);

@@ -4,13 +4,14 @@ import * as N from "./native";
 import * as P from "../../shared/places";
 import { departures, transit, type Mode, type Route } from "../../shared/routes";
 import { Detour, Guide, remaining, type Fix } from "../../shared/nav";
-import { dist, pointAt, type Pt } from "../../shared/geo";
+import { dist, lengths, pointAt, type Pt } from "../../shared/geo";
 import { roads } from "./routing";
 import * as F from "./fallback";
 import { around } from "./around.svelte";
-import { heights } from "../map/heights";
+import { heights, landFar } from "../map/heights";
 import { weatherAlong } from "../map/weather";
 import { ahead, gist, graded, pace, spots, timetable } from "../../shared/ahead";
+import { daylight } from "../../shared/daylight";
 import { meters, minutes, clock } from "../../shared/format";
 import { CATEGORIES, categoryName, kindName } from "../../shared/names";
 import { lang, nameKeys, t } from "../../shared/i18n";
@@ -149,7 +150,7 @@ export function addStop() { s.stops = [...s.stops.slice(0, -1), { place: null },
 export function dropStop(i: number) { s.stops = s.stops.filter((_, k) => k !== i); plan(); }
 export function setMode(m: Mode) { s.mode = m; keep("mode", m); plan(); }
 export async function plan() {
-  rctl?.abort(); const c = (rctl = new AbortController()); s.routes = []; s.chosen = 0; s.routeError = ""; s.profile = null; s.ahead = null; C.setRoutes([], 0);
+  rctl?.abort(); const c = (rctl = new AbortController()); s.routes = []; s.chosen = 0; s.routeError = ""; s.profile = null; s.ahead = s.day = null; C.setRoutes([], 0);
   const me = s.stops.some(x => x.me);
   C.setEnds(s.stops.flatMap((x, i) => { const p = at(i); return p && !x.me ? [{ at: p, label: i === s.stops.length - 1 ? "" : i === 0 ? "" : String(i), last: i === s.stops.length - 1 }] : []; }));
   if (me) {
@@ -176,19 +177,26 @@ export async function plan() {
   } catch (e: any) { if (c.signal.aborted || e.name === "AbortError") return; s.routing = false; s.routeError = s.mode === "transit" && !navigator.onLine ? t("timetableOffline") : e.name === "TypeError" ? t(s.mode === "transit" ? "timetableDown" : "routeServerDown") : e.message; }
 }
 const ownPace = () => s.mode === "pedestrian" || s.mode === "bicycle";
-export function choose(i: number) { s.chosen = i; C.setRoutes(s.routes, i); s.profile = null; s.ahead = null; const r = s.routes[i]; if (r) heights(r.line).then(h => { if (s.routes[s.chosen] === r) { s.profile = ownPace() ? h : graded(h); lookAhead(); } }).catch(() => {}); }
+export function choose(i: number) { s.chosen = i; C.setRoutes(s.routes, i); s.profile = null; s.ahead = s.day = null; const r = s.routes[i]; if (r) heights(r.line).then(h => { if (s.routes[s.chosen] === r) { s.profile = ownPace() ? h : graded(h); lookAhead(); } }).catch(() => { if (s.routes[s.chosen] === r) lookAhead(); }); }
 
 /** What the forecast says for the way: asked at a dozen places, each for the hour you get there. */
 let actl: AbortController | null = null;
 export async function lookAhead() {
-  actl?.abort(); const r = s.routes[s.chosen], p = s.profile && ($state_snapshot(s.profile) as [number, number][]); if (!s.weather || !r || !p || p.length < 2) { s.ahead = null; return; }
-  const c = (actl = new AbortController()); s.ahead = "looking";
+  actl?.abort(); s.day = null; const r = s.routes[s.chosen], p = s.profile && s.profile.length > 1 ? ($state_snapshot(s.profile) as [number, number][]) : null; if (!r) { s.ahead = null; return; }
+  const c = (actl = new AbortController()), line = $state_snapshot(r.line) as Pt[], legs = r.legs && ($state_snapshot(r.legs) as typeof r.legs), flat: [number, number][] = p ?? [[0, 0], [r.length / 2, 0], [r.length, 0]];
+  const times = legs ? timetable(flat, legs) : pace(flat, r.time, r.mode === "pedestrian", r.tempo), start = legs ? legs[0].start : s.arrival ? Math.max(Date.now(), s.arrival - times[times.length - 1] * 1000) : ((ownPace() && s.when) || new Date()).getTime();
+  if (ownPace() && r.length > 0) lookUp(line, flat, times, start, !!p, c.signal);
+  if (!s.weather || !p) { s.ahead = null; return; } s.ahead = "looking";
   try {
-    const legs = r.legs && ($state_snapshot(r.legs) as typeof r.legs), times = legs ? timetable(p, legs) : pace(p, r.time, r.mode === "pedestrian", r.tempo);
-    const start = legs ? legs[0].start : s.arrival ? Math.max(Date.now(), s.arrival - times[times.length - 1] * 1000) : ((ownPace() && s.when) || new Date()).getTime();
-    const at = spots($state_snapshot(r.line) as Pt[], p, times, start), got = ahead(at, await weatherAlong(at, c.signal));
+    const at = spots(line, p, times, start), got = ahead(at, await weatherAlong(at, c.signal));
     if (!c.signal.aborted) s.ahead = got;
   } catch { if (!c.signal.aborted) s.ahead = "none"; }
+}
+/** The daylight on the way, known at once and without a net; then again with the mountains that stand in the sun. */
+async function lookUp(line: Pt[], p: [number, number][], times: number[], start: number, land: boolean, signal: AbortSignal) {
+  const len = lengths(line), way = p.map(([m, e], i) => ({ at: pointAt(line, len, m).at, e, t: start + times[i] * 1000 })); s.day = daylight(way); if (!land) return;
+  const lon = way.map(x => x.at[0]), lat = way.map(x => x.at[1]), mid: Pt = [(Math.min(...lon) + Math.max(...lon)) / 2, (Math.min(...lat) + Math.max(...lat)) / 2], far = Math.max(...way.map(x => dist(mid, x.at))); if (far > 40000) return;
+  const ground = await landFar(mid, far + 20000).catch(() => null); if (ground && !signal.aborted) s.day = daylight(way, ground);
 }
 export function leave(d: Date | null) { s.when = d; s.arrive = false; lookAhead(); }
 /** How long the climb really takes, where the router reckons much shorter. */

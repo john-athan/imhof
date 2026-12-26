@@ -19,8 +19,8 @@ export type Hike = {
   /** share of the way that is not walked twice; share on paths; share on tarmac; hardest trail as far as mapped, null if nobody was asked */
   loop: number; path: number; paved: number; map?: boolean; sac: number | null; sky: Air | null; score: number;
 };
-/** What the air and the ground at the goal are like while you are out: mm of rain, cm of snow lying, gusts in km/h. */
-export type Air = { wet: number; snow: number; gusts: number; temp: number; code: number };
+/** What the air and the ground at the goal are like while you are out: mm of rain, cm of snow lying, gusts in km/h, the strongest UV index. */
+export type Air = { wet: number; snow: number; gusts: number; temp: number; code: number; uv?: number };
 
 /* ---- where to look ---- */
 /** As far as a car gets in that time, as the crow flies: about 60 km in an hour, less in the first minutes. */
@@ -142,11 +142,11 @@ export function underfoot(edges: { length: number; use?: string; surface?: strin
 }
 
 /** How nice it is, 0 to about 100: the goal, a round instead of the same way back, trails instead of tarmac, the time that was
- *  asked for, a short drive, and what lies and falls there. Snow stops an easy walker sooner than a strong one. */
-export function rate(h: Omit<Hike, "score">, w: Wish, value: number): number {
+ *  asked for, a short drive, what lies and falls there, and daylight: `night` is the ms walked with the sun down. Snow stops an easy walker sooner than a strong one. */
+export function rate(h: Omit<Hike, "score">, w: Wish, value: number, night = 0): number {
   const f = fits(h.time, w.hours); if (!f) return 0;
   let s = 30 * Math.min(1.3, value) + 18 * h.loop + 16 * h.path - 22 * h.paved + 24 * f; if (w.drive) s -= 8 * h.drive / 60 / w.drive;
-  return Math.max(1, s - spoil(h.sky, w.level));
+  return Math.max(1, s - spoil(h.sky, w.level) - Math.min(30, night / 3600000 * 18));
 }
 export function spoil(a: Air | null, level: number): number {
   if (!a) return 0; const deep = [8, 15, 30, 45][level];
@@ -157,19 +157,23 @@ export function spoil(a: Air | null, level: number): number {
 /** When the sun goes down (or comes up) that day, or null where it does neither. */
 export function edge(day: Date, at: Pt, down: boolean): Date | null {
   const d = new Date(day); d.setHours(down ? 12 : 0, 0, 0, 0); let was = sun(d, at[1], at[0]).altitude;
-  for (let i = 1; i <= 144; i++) { const x = new Date(d.getTime() + i * 300000), a = sun(x, at[1], at[0]).altitude; if (down ? was > -.8 && a <= -.8 : was < -.8 && a >= -.8) return x; was = a; }
+  for (let i = 1; i <= 720; i++) { const x = new Date(d.getTime() + i * 60000), a = sun(x, at[1], at[0]).altitude; if (down ? was > -.8 && a <= -.8 : was < -.8 && a >= -.8) return x; was = a; }
   return null;
 }
-/** Now if that gets you back to the car by daylight, else tomorrow at eight. */
+/** Now if that gets you back to the car by daylight, else the next morning: at eight, later where the sun is not up yet when the
+ *  walk begins, and earlier where a long day would end in the dark. */
 export function firstStart(now: Date, at: Pt, w: Wish): Date | null {
-  const dark = edge(now, at, true), up = edge(now, at, false), there = now.getTime() + w.drive * 60000;
-  if (!dark || (there + w.hours * 3600000 <= dark.getTime() && (!up || there >= up.getTime()))) return null;
-  const d = new Date(now); if (!up || now > up) d.setDate(d.getDate() + 1); d.setHours(8, 0, 0, 0); return d;
+  const road = w.drive * 60000, walk = w.hours * 3600000, dark = edge(now, at, true), up = edge(now, at, false), there = now.getTime() + road;
+  if (!dark || (there + walk <= dark.getTime() && (!up || there >= up.getTime()))) return null;
+  const d = new Date(now); if (!up || now > up) d.setDate(d.getDate() + 1); d.setHours(8, 0, 0, 0);
+  const rise = edge(d, at, false), set = edge(d, at, true); if (!rise || !set) return d;
+  const first = Math.ceil((rise.getTime() - 300000 - road) / 900000) * 900000, early = new Date(d).setHours(5, 0, 0, 0);
+  if (first > d.getTime() || d.getTime() + road + walk > set.getTime()) d.setTime(Math.max(first, early)); return d;
 }
 /** Open-Meteo's hours of one place, summed up over the walk. */
 export function airOf(hourly: Record<string, (number | null)[]>): Air {
   const l = (k: string) => (hourly[k] ?? []).filter((x): x is number => x !== null), most = (k: string) => Math.max(0, ...l(k)), t = l("temperature_2m");
-  return { wet: Math.round(l("precipitation").reduce((a, b) => a + b, 0) * 10) / 10, snow: Math.round(most("snow_depth") * 100), gusts: Math.round(most("wind_gusts_10m")), temp: t.length ? Math.round(Math.max(...t)) || 0 : 0, code: most("weather_code") };
+  return { wet: Math.round(l("precipitation").reduce((a, b) => a + b, 0) * 10) / 10, snow: Math.round(most("snow_depth") * 100), gusts: Math.round(most("wind_gusts_10m")), temp: t.length ? Math.round(Math.max(...t)) || 0 : 0, code: most("weather_code"), ...(l("uv_index").length ? { uv: Math.round(most("uv_index") * 10) / 10 } : {}) };
 }
 
 /* ---- the route server ---- */
