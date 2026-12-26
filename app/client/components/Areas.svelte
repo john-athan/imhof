@@ -9,7 +9,7 @@
   import * as C from "../map/controller";
   import { areaList, checkArea, dropArea, saveArea } from "../map/tiles";
   import { dropRegion, getRegion, takeRegion } from "../lib/routing";
-  import { nearest } from "../../shared/places";
+  import { nearest } from "../lib/fallback";
   import { AREA_LIMIT, tileCount, type Area } from "../map/tiles-math";
 
   s.areas = areaList();
@@ -39,7 +39,7 @@
       } else {
         let name = area?.name;
         if (!name) {
-          const n = await nearest(C.center(), url=>fetch(url,{signal}));
+          const n = await nearest(C.center(), signal);
           if (signal.aborted) return;
           name = n.name === t("point.marked") ? n.address : n.address.replace(/^\d{4,5}\s+/, "").split(",")[0] || n.name;
         }

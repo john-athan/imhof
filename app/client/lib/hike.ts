@@ -3,14 +3,14 @@
 import { s, keep, load } from "./state.svelte";
 import * as A from "./actions"; import * as C from "../map/controller"; import * as N from "./native";
 import * as H from "../../shared/hike";
-import { atPoint, category, type Place } from "../../shared/places";
+import { atPoint, type Place } from "../../shared/places";
 import { climb, type Route } from "../../shared/routes";
 import { pace, type Profile } from "../../shared/ahead";
 import { dist, type Pt } from "../../shared/geo";
 import { routeOrigin } from "../../shared/journey";
 import { heights, landFar } from "../map/heights";
 import { weatherAtGoals } from "../map/weather";
-import { getRegion, roads } from "./routing";
+import { roads } from "./routing"; import * as F from "./fallback";
 import { t } from "../../shared/i18n";
 
 const WANT = 5, TRIES = 8;
@@ -24,29 +24,28 @@ async function position(signal: AbortSignal): Promise<Pt | null> {
   while (!routeOrigin(s.fix, Date.now()) && performance.now() < until && !s.denied) { await new Promise(r => setTimeout(r, 250)); signal.throwIfAborted(); }
   return !s.denied && routeOrigin(s.fix, Date.now()) ? plain(s.fix!.at) : null;
 }
+const serverUp = () => s.server && navigator.onLine && !F.resting("routes");
+/** One question to the route server, null when it does not answer: then the phone works it out. */
+const ask = async <T,>(signal: AbortSignal, f: (s: AbortSignal) => Promise<T>): Promise<T | null> => { if (!serverUp()) return null; await turn(signal); return F.service("routes", signal, f, 12000); };
 /** What Photon knows around a point, asked every second and a half at most: it shuts out whoever asks in a hurry, the ordinary search included. */
-const known = new Map<string, Place[]>(); let asking = 0;
+const known = new Map<string, Place[]>(); let asking = 0, fromMap = false;
 async function around(tags: string[], at: Pt, km: number, signal: AbortSignal): Promise<Place[] | null> {
   const k = `${tags[0]} ${at.map(x => x.toFixed(3))} ${km.toFixed(1)}`, had = known.get(k); if (had) return had;
-  const wait = asking + 1500 - performance.now(); if (wait > 0) await new Promise(r => setTimeout(r, wait)); signal.throwIfAborted(); asking = performance.now();
-  try { const l = await category(tags, at, km, signal); known.set(k, l); if (known.size > 40) known.delete(known.keys().next().value!); return l; } catch { signal.throwIfAborted(); return null; }
+  const wait = navigator.onLine && !F.resting("places") ? asking + 1500 - performance.now() : 0; if (wait > 0) await new Promise(r => setTimeout(r, wait)); signal.throwIfAborted(); asking = performance.now();
+  try { const { list: l, map } = await F.ofKind(tags, at, km, signal, true); if (map) { fromMap = true; return l; } known.set(k, l); if (known.size > 40) known.delete(known.keys().next().value!); return l; } catch { signal.throwIfAborted(); return null; }
 }
-/** Seconds by car to each place. Without the server the phone reckons a few of them itself, if it has the region. */
+/** Seconds by car to each place, from the server or worked out on the phone. */
 async function byCar(from: Pt, to: Pt[], signal: AbortSignal): Promise<({ time: number; length: number } | null)[]> {
-  if (s.server) try { await turn(signal); return await H.driveTimes(from, to, signal); } catch { signal.throwIfAborted(); }
-  const out: ({ time: number; length: number } | null)[] = []; let own = true, why: any = null;
-  for (const [i, p] of to.entries()) { if (!own || i > 11) { out.push(null); continue; } try { const r = await roads([from, p], "auto", {}, undefined, signal, false, 0); out.push(r.routes[0]); } catch (e: any) { signal.throwIfAborted(); out.push(null); why = e; if (!e.noWay && !i) own = false; } }
-  if (!own) throw why; return out; // neither the server nor the phone can reckon a drive
+  const got = (await ask(signal, x => H.driveTimes(from, to, x))) ?? (await F.driveTimes(from, to, signal)); if (!got) throw new Error(t(navigator.onLine ? "routeServerDown" : "noMapHere")); return got;
 }
 export async function find(more = false, again = false) {
   ctl?.abort(); const c = (ctl = new AbortController()), sig = c.signal, w = plain(s.hikeWish), v = H.LEVELS[w.level], key = JSON.stringify(w);
   if (!more || key !== asked) { searched = []; shown = new Set(); } asked = key;
-  s.hikes = []; s.picked = null; s.hikeError = ""; draw(false); s.hiking = t("hike.where"); const say = (k: string) => { if (!sig.aborted) s.hiking = t(k); };
+  s.hikes = []; s.picked = null; s.hikeError = ""; s.hikeNote = ""; fromMap = false; draw(false); s.hiking = t("hike.where"); const say = (k: string) => { if (!sig.aborted) s.hiking = t(k); };
   try {
     const from = await position(sig); if (!from) { s.hiking = ""; s.hikeError = t("hike.noStart"); return; }
-    if (!s.server && !(await getRegion())) throw new Error(t("routeServerOff"));
     const setOut = leaving(from).getTime(); s.hikeFor = setOut; const far = w.drive ? H.reach(w.drive) : w.hours * v.flat / 2.6 * 1000; say("hike.land");
-    const [ring, ground] = await Promise.all([w.drive && s.server ? turn(sig).then(() => H.drivable(from, Math.min(60, w.drive), sig)).catch(() => null) : null, landFar(from, far + 4000)]); sig.throwIfAborted();
+    const [ring, ground] = await Promise.all([w.drive ? ask(sig, x => H.drivable(from, Math.min(60, w.drive), x)) : null, landFar(from, far + 4000)]); sig.throwIfAborted();
     const mids = w.drive ? H.areas(from, w, ground, p => !ring || H.inside(ring, H.toward(from, p, Math.min(1, 60 / w.drive * 1.06))), 3, searched) : [from]; searched.push(...mids);
     if (!mids.length) { s.hiking = ""; s.hikeError = t(more ? "hike.noMore" : "hike.none"); return; }
 
@@ -55,20 +54,19 @@ export async function find(more = false, again = false) {
     const lands = mids.map(at => landFar(at, km * 1000 + 1500)); let areas: Area[] = [];
     for (const [i, at] of mids.entries()) {
       const a = await around(H.GOALS, at, km, sig), b = w.drive && a?.length ? await around(["amenity:parking"], at, km, sig) : [], land = await lands[i]; if (a) answered++;
-      const goals = (a ?? []).filter(p => p.name !== p.kind && !shown.has(p.name)).map(p => ({ p, w: H.worth(p, land) })).sort((x, y) => y.w - x.w).slice(0, 30);
+      const goals = (a ?? []).filter(p => p.name !== p.kind && !shown.has(p.name)).map(p => ({ p, w: H.worth(p, land) * (fromMap && p.value === "alpine_hut" ? .65 : 1) })).sort((x, y) => y.w - x.w).slice(0, 30);
       areas.push({ land, goals, parks: (b ?? []).filter(p => H.parkable(p) > 0).sort((x, y) => H.parkable(y) - H.parkable(x)).slice(0, 30) });
     }
-    sig.throwIfAborted(); if (!answered) throw new Error(t("searchDown"));
-    if (s.server) try {
-      const all = areas.flatMap(a => a.goals); if (all.length) { await turn(sig); const d = await H.trailNear(all.map(g => g.p.at), v.sac, sig), ok = new Set(all.filter((g, i) => d[i] < (g.p.value === "peak" ? 60 : 100)).map(g => g.p.id)); areas.forEach(a => (a.goals = a.goals.filter(g => ok.has(g.p.id)))); }
-    } catch { sig.throwIfAborted(); }
+    sig.throwIfAborted(); if (!answered) throw new Error(t(navigator.onLine ? "searchDown" : "noMapHere"));
+    const all = areas.flatMap(a => a.goals), reached = (g: { p: Place }, d: number) => d < (g.p.value === "peak" ? 60 : 100);
+    if (all.length) { const d = await ask(sig, x => H.trailNear(all.map(g => g.p.at), v.sac, x)); if (d) { const ok = new Set(all.filter((g, i) => reached(g, d[i])).map(g => g.p.id)); areas.forEach(a => (a.goals = a.goals.filter(g => ok.has(g.p.id)))); } else for (const a of areas) if (a.goals.length) { const n = await F.trailNear(a.goals.map(g => g.p.at), v.sac, sig); if (n) a.goals = a.goals.filter((g, i) => reached(g, n[i])); } }
     areas = areas.filter(a => a.goals.length);
 
     // the drive, asked once for all car parks
     const cars = new Map<string, { time: number; length: number }>();
     if (w.drive && areas.length) {
-      say("hike.drive"); const ask = areas.flatMap(a => a.parks).slice(0, 95), got = ask.length ? await byCar(from, ask.map(p => p.at), sig) : []; ask.forEach((p, i) => { const x = got[i]; if (x && x.time <= w.drive * 60 * 1.03) cars.set(p.id, x); });
-      if (ask.length && !cars.size && !again) return find(true, true); // all of it too far: the next areas
+      say("hike.drive"); const lots = areas.flatMap(a => a.parks).slice(0, 95), got = lots.length ? await byCar(from, lots.map(p => p.at), sig) : []; lots.forEach((p, i) => { const x = got[i]; if (x && x.time <= w.drive * 60 * 1.03) cars.set(p.id, x); });
+      if (lots.length && !cars.size && !again) return find(true, true); // all of it too far: the next areas
       areas.forEach(a => (a.parks = a.parks.filter(p => cars.has(p.id))));
     }
     // real distances on the trails, one question for each area
@@ -77,7 +75,7 @@ export async function find(more = false, again = false) {
       a.goals.forEach(g => landOf.set(g.p.id, a.land)); let goals = a.goals, parks = a.parks, found = 0;
       for (let n = 0; n < (w.drive ? 2 : 3) && goals.length; n++) { // asked again with the next goals and car parks where little came of the first ten
         const c = H.shortlist(w.drive ? parks.map(p => ({ place: p, at: p.at })) : [{ place: null, at: from }], goals, w, a.land); if (!c.starts.length || !c.goals.length) break;
-        let ways = H.crow; if (s.server) try { await turn(sig); ways = await H.trails([...c.starts.map(x => x.at), ...c.goals.map(x => x.p.at)], v.sac, sig); } catch { sig.throwIfAborted(); }
+        const pts = [...c.starts.map(x => x.at), ...c.goals.map(x => x.p.at)], ways = (await ask(sig, x => H.trails(pts, v.sac, x))) ?? (await F.trails(pts, v.sac, sig)) ?? H.crow;
         const got = H.plans(c.starts, c.goals, w, a.land, ways); list.push(...got); found += H.different(got, 3).length; if (found > 2) break;
         goals = goals.filter(g => !c.goals.includes(g)); parks = parks.filter(p => !c.starts.some(x => x.place === p));
       }
@@ -86,34 +84,34 @@ export async function find(more = false, again = false) {
     // what lies and falls up there, for the plans that are still in the running
     const start = setOut + w.drive * 60000, air = new Map<string, H.Air>(), top = (p: H.Plan) => p.goals.reduce((a, b) => (high(b) > high(a) ? b : a));
     if (list.length) try {
-      const ask: Place[] = []; for (const p of H.different(list, 12, shown)) if (!ask.includes(top(p))) ask.push(top(p));
-      const got = await weatherAtGoals(ask.map(p => ({ at: p.at, e: high(p) })), start, start + w.hours * 3600000, sig); ask.forEach((p, i) => air.set(p.id, got[i]));
+      const tops: Place[] = []; for (const p of H.different(list, 12, shown)) if (!tops.includes(top(p))) tops.push(top(p));
+      const got = await weatherAtGoals(tops.map(p => ({ at: p.at, e: high(p) })), start, start + w.hours * 3600000, sig); tops.forEach((p, i) => air.set(p.id, got[i]));
       list = list.map(p => { const a = air.get(top(p).id); return a ? { ...p, s: p.s - H.spoil(a, w.level) / 30 } : { ...p, s: p.s - .6 }; }).sort((a, b) => b.s - a.s);
     } catch { sig.throwIfAborted(); }
 
-    let tries = 0, down = 0, failed: any = null; const avoid = { hard: v.sac };
+    let tries = 0, down = 0, failures = 0, failed: any = null; const avoid = { hard: v.sac };
     for (const p of H.different(list, TRIES * 2, shown)) {
       if (tries >= TRIES || s.hikes.length >= WANT || down > 1) break; tries++;
       try {
-        let route: Route, loop: number; const ways = async (pts: Pt[]) => { if (s.server) await turn(sig); return (await roads(pts, "pedestrian", avoid, undefined, sig, s.server)).routes; };
+        let route: Route, loop: number, map = false; const ways = async (pts: Pt[]) => { if (serverUp()) await turn(sig); const r = await roads(pts, "pedestrian", avoid, undefined, sig, s.server); if (r.map) map = true; return r.routes; };
         if (p.goals.length > 1) { route = (await ways([p.start, ...p.goals.map(g => g.at), p.start]))[0]; loop = H.once(route); }
         else { const there = await ways([p.start, p.goals[0].at]), back = await ways([p.goals[0].at, p.start]); ({ route, loop } = H.round(there, back)); }
         // a goal the trails do not reach: the way ends somewhere below it
         const far = Math.max(...p.goals.map(g => Math.min(...route.line.map(x => dist(x, g.at))))); if (far > 180) continue;
         const h: Profile = await heights(route.line); sig.throwIfAborted(); const times = pace(h, 0, true, v), time = times[times.length - 1]; if (!H.fits(time, w.hours)) continue;
-        let under: H.Ground | null = null; if (s.server) try { await turn(sig); under = await H.groundOf(route.line, sig); } catch { sig.throwIfAborted(); }
-        if (under && under.sac > v.sac) continue; // never harder than asked for, whatever the router thought
+        const under = (await ask(sig, x => H.groundOf(route.line, x))) ?? (await F.groundOf(H.every(route.line, route.len, 350), v.sac, sig)), sac = under?.sac ?? null;
+        if (sac === null ? H.steepest(h) > H.STEEP[w.level] : sac > v.sac) continue; // never harder than asked for, whatever the router thought
         const { up, down: dn } = climb(h), car = p.park ? cars.get(p.park.id)! : null, best = Math.max(...p.goals.map(g => worthy.find(x => x.p.id === g.id)!.w)) + (p.goals.length > 1 ? .25 : 0);
         const k = time / (route.time || time); route = { ...route, time: Math.round(time), steps: route.steps.map(x => ({ ...x, time: x.time * k })), tempo: { flat: v.flat, up: v.up, down: v.down }, hard: v.sac };
-        const hike = { id: p.goals.map(g => g.id).join("+") + "@" + (p.park?.id ?? "here"), goals: p.goals, park: p.park, from, drive: car?.time ?? 0, km: car ? car.length / 1000 : 0, route, time, up, down: dn, top: H.summit(h), loop, path: under?.path ?? .5, paved: under?.paved ?? .2, sac: under ? Math.max(1, under.sac) : null, sky: air.get(top(p).id) ?? null };
+        const hike = { id: p.goals.map(g => g.id).join("+") + "@" + (p.park?.id ?? "here"), goals: p.goals, park: p.park, from, drive: car?.time ?? 0, km: car ? car.length / 1000 : 0, route, time, up, down: dn, top: H.summit(h), loop, path: under?.path ?? .5, paved: under?.paved ?? .2, sac: sac === null ? null : Math.max(1, sac), map, sky: air.get(top(p).id) ?? null };
         if (!hike.sky) try { hike.sky = (await weatherAtGoals([{ at: top(p).at, e: high(top(p)) }], start, start + w.hours * 3600000, sig))[0]; } catch { sig.throwIfAborted(); }
         const score = H.rate(hike, w, best); if (!score || sig.aborted) continue;
         p.goals.forEach(g => shown.add(g.name)); s.hikes = [...s.hikes, { ...hike, score }].sort((a, b) => b.score - a.score); down = 0; if (s.view === "hike" && !s.picked) draw(s.hikes.length === 1);
-      } catch (e: any) { sig.throwIfAborted(); failed = e; if (e.message === t("routeServerDown")) down++; }
+      } catch (e: any) { sig.throwIfAborted(); failed = e; failures++; if (e.message === t("routeServerDown")) down++; }
     }
     if (s.hikes.length > 2) s.hikes = s.hikes.filter(h => h.score > 15); // a dull one only when there is little else
-    s.hiking = ""; if (s.view === "hike" && !s.picked) draw(); if (!s.hikes.length) s.hikeError = down > 1 ? failed.message : t(more ? "hike.noMore" : "hike.none"); save();
-  } catch (e: any) { if (sig.aborted) return; s.hiking = ""; s.hikeError = navigator.onLine ? (e.name === "TypeError" ? t("searchDown") : e.message) : t("hike.offline"); }
+    s.hiking = ""; s.hikeNote = s.hikes.length ? [s.hikes.some(h => h.map) ? t("hike.fromMap") : fromMap ? t("hike.goalsFromMap") : "", s.hikes.some(h => h.sky) ? "" : t("hike.noSky")].filter(Boolean).join(" ") : ""; if (s.view === "hike" && !s.picked) draw(); if (!s.hikes.length) s.hikeError = failed && (down > 1 || failures === tries) ? failed.message : t(more ? "hike.noMore" : "hike.none"); save();
+  } catch (e: any) { if (sig.aborted) return; s.hiking = ""; s.hikeError = e.name === "TypeError" ? t(navigator.onLine ? "searchDown" : "noMapHere") : e.message; }
 }
 /** The hikes stay for the next day: a plan made in the evening is there in the morning, at the car park too. */
 function save() { try { keep("hikes", s.hikes); keep("hikeFor", s.hikeFor); } catch { /* a full store only costs the memory of it */ } }

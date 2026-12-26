@@ -6,6 +6,7 @@ import { departures, transit, type Mode, type Route } from "../../shared/routes"
 import { Detour, Guide, remaining, type Fix } from "../../shared/nav";
 import { dist, pointAt, type Pt } from "../../shared/geo";
 import { roads } from "./routing";
+import * as F from "./fallback";
 import { around } from "./around.svelte";
 import { heights } from "../map/heights";
 import { weatherAlong } from "../map/weather";
@@ -58,8 +59,12 @@ export function type(q: string) {
 }
 export async function find(q: string): Promise<P.Place[]> {
   const sig = fresh();
-  try { const r = await P.search(q, C.center(), C.map.getZoom(), sig); s.found = r; s.searching = false; if (!r.length) s.searchError = t("nothingFound", { q }); return r; }
-  catch (e: any) { if (e.name !== "AbortError") { s.searching = false; const known = [s.home, s.work, s.parked, ...s.saved, ...s.recent].filter((p): p is P.Place => !!p && `${p.name} ${p.address}`.toLowerCase().includes(q.trim().toLowerCase())); s.found = [...new Map(known.map(p => [p.id, p])).values()]; s.searchError = navigator.onLine ? t("searchDown") : t("searchOffline"); return s.found; } return []; }
+  // without the search service: what somebody saved or opened, and then what the map itself knows
+  const mine = () => [...new Map([s.home, s.work, s.parked, ...s.saved, ...s.recent].filter((p): p is P.Place => !!p && `${p.name} ${p.address}`.toLowerCase().includes(q.trim().toLowerCase())).map(p => [p.id, p])).values()];
+  try {
+    const { list, map } = await F.search(q, C.center(), C.map.getZoom(), sig); if (sig.aborted) return [];
+    const known = map ? mine() : []; s.found = [...known, ...list.filter(p => !known.some(k => k.id === p.id))]; s.searching = false; s.searchError = map ? t(s.found.length ? (navigator.onLine ? "fromMap" : "fromMapOffline") : "notOnMap", { q }) : s.found.length ? "" : t("nothingFound", { q }); return s.found;
+  } catch (e: any) { if (e.name === "AbortError" || sig.aborted) return []; s.searching = false; s.found = mine(); s.searchError = navigator.onLine ? t("searchDown") : t("searchOffline"); return s.found; }
 }
 export async function submit() { if (!s.query.trim()) return; const r = s.found.length ? s.found : await find(s.query); if (r.length === 1) open(r[0]); else if (r.length) showResults(r, "marker", C.pal().ui.accent); }
 function showResults(r: P.Place[], icon: string, color: string) { s.typing = false; go("results", "half"); C.setPin(null); C.setResults(r, makiPath(icon), color); requestAnimationFrame(() => C.fit(r.slice(0, 20).map(p => p.at))); }
@@ -67,10 +72,10 @@ export async function browse(id: string, keepView = false) {
   const c = CATEGORIES.find(x => x.id === id)!; s.category = id; s.query = categoryName(c.id); s.typing = false; s.searching = true; s.searchError = ""; s.dirty = false; s.found = [];
   if (s.view !== "results") go("results", "half");
   try {
-    const r = await P.category(c.tags, C.center(), C.radiusKm(), fresh()); s.found = r; s.searching = false;
-    if (!r.length) s.searchError = t("nothingNear"); C.setPin(null); C.setResults(r, makiPath(c.icon), c.color);
+    const { list: r, map } = await F.ofKind(c.tags, C.center(), C.radiusKm(), fresh()); s.found = r; s.searching = false;
+    s.searchError = map ? t(r.length ? (navigator.onLine ? "fromMap" : "fromMapOffline") : "notOnMapKind") : r.length ? "" : t("nothingNear"); C.setPin(null); C.setResults(r, makiPath(c.icon), c.color);
     if (!keepView && r.length) C.fit(r.slice(0, 16).map(p => p.at));
-  } catch (e: any) { if (e.name !== "AbortError") { s.searching = false; s.searchError = t("searchDown"); } }
+  } catch (e: any) { if (e.name !== "AbortError") { s.searching = false; s.searchError = t(navigator.onLine ? "searchDown" : "noMapHere"); } }
 }
 export function clear() { ctl?.abort(); s.query = ""; s.category = null; s.found = []; s.searchError = ""; s.searching = false; s.typing = false; s.place = null; C.setPin(null); C.setResults([], "", ""); home(); }
 
@@ -93,10 +98,10 @@ async function learn(p: P.Place) {
   const stop = p.key === "railway" || p.key === "public_transport" || ["bus_stop", "bus_station", "station", "subway", "tram_stop", "halt"].includes(p.value ?? "");
   if (stop) departures(p.at, p.name).then(d => { if (mine()) s.departures = d; }).catch(() => {});
   try {
-    if (!p.osm) { if (p.id[0] === "p") { const n = await P.nearest(p.at); if (mine()) s.place = { ...p, name: n.name, kind: n.kind, address: n.address }; } return; }
-    const d = await P.details(p.osm); if (!mine()) return;
+    if (!p.osm) { if (p.id[0] === "p") { const n = await F.nearest(p.at); if (mine()) s.place = { ...p, name: n.name, kind: n.kind, address: n.address }; } return; }
+    const d = await P.details(p.osm, F.kept); if (!mine()) return;
     s.details = d.details; if (s.place && d.place?.address && !s.place.address) s.place.address = d.place.address;
-    if (d.wikidata || d.wikipedia) { const st = await P.story(d.wikidata, d.wikipedia); if (mine()) s.details = { ...s.details, ...st }; }
+    if (d.wikidata || d.wikipedia) { const st = await P.story(d.wikidata, d.wikipedia, F.kept); if (mine()) s.details = { ...s.details, ...st }; }
   } catch { if (mine()) s.details = null; } finally { if (mine()) s.detailsLoading = false; }
 }
 export function tapPoi(f: MapGeoJSONFeature, at: Pt) {
@@ -163,12 +168,12 @@ export async function plan() {
     if (s.mode === "transit") {
       const when = s.arrival ? new Date(s.arrival) : s.when ?? undefined;
       r = await transit(pts[0]!, pts[pts.length - 1]!, when, !!s.arrival || s.arrive, c.signal);
-    } else { const x = await roads(pts as Pt[], s.mode, s.avoid, undefined, c.signal, s.server); r = x.routes; s.own = x.own; }
+    } else { const x = await roads(pts as Pt[], s.mode, s.avoid, undefined, c.signal, s.server); r = x.routes; s.own = x.own; s.byMap = x.map; }
     if (c.signal.aborted) return; s.routes = r; s.routing = false;
     if (!r.length) { s.routeError = t("noConnection"); return; }
     const i = firstChoice(r, s.arrival, Date.now());
     choose(i); C.fit(r[i].line);
-  } catch (e: any) { if (c.signal.aborted || e.name === "AbortError") return; s.routing = false; s.routeError = e.message; }
+  } catch (e: any) { if (c.signal.aborted || e.name === "AbortError") return; s.routing = false; s.routeError = s.mode === "transit" && !navigator.onLine ? t("timetableOffline") : e.name === "TypeError" ? t(s.mode === "transit" ? "timetableDown" : "routeServerDown") : e.message; }
 }
 const ownPace = () => s.mode === "pedestrian" || s.mode === "bicycle";
 export function choose(i: number) { s.chosen = i; C.setRoutes(s.routes, i); s.profile = null; s.ahead = null; const r = s.routes[i]; if (r) heights(r.line).then(h => { if (s.routes[s.chosen] === r) { s.profile = ownPace() ? h : graded(h); lookAhead(); } }).catch(() => {}); }
@@ -242,7 +247,7 @@ export async function openLink(uri: string) {
   if (l.appointment) return; // confirm before searching, starting GPS or ending guidance
   if (s.view === "guide") endGuide();
   if (l.toAt) {
-    const p = await P.nearest(l.toAt);
+    const p = await F.nearest(l.toAt);
     if (run === linkRun) routeTo(p, l.mode ?? "auto");
     return;
   }
@@ -255,7 +260,7 @@ export async function openLink(uri: string) {
   }
   if (l.at) {
     const label = l.query?.replace(/[\u0000-\u001f\u007f]/g," ").trim().slice(0,512);
-    const p = label ? namedPin(P.atPoint(l.at), label) : await P.nearest(l.at);
+    const p = label ? namedPin(P.atPoint(l.at), label) : await F.nearest(l.at);
     if (run !== linkRun) return;
     C.map.jumpTo({ center: l.at, zoom: l.zoom ?? 16 });
     return open(p, false, !!label);

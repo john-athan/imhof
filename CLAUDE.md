@@ -31,5 +31,10 @@
   out for an hour or more after a burst, the ordinary search with it (2026-12-26): test against recorded answers, not the service.
 - The router is `app/shared/router/` (no DOM). A change to its costs or turns gets a run of `tools/graph/referee.ts`; the
   answers are kept in `router-data/referee.json`, so only changed routes ask the server. Never ask it faster than that.
+- **Nobody but `app/client/lib/fallback.ts` and `routing.ts` decides who answers**: the service, then the region file, then the map tiles.
+  New code asks them, never Photon or Valhalla directly. A service that failed rests for a minute. Places out of tiles are
+  `shared/atlas.ts`, roads out of tiles `shared/router/weave.ts` (knots the drawn lines together, guesses towns from the density of
+  corners), both in the router worker. After a change to `weave.ts` compare with a region file. The tiles hold no trail grade, and steepness
+  does not give it away, so such a hike has `sac: null` and the panel warns. Try it with the hosts refused, not only with the net off.
 - A change to `format.ts` or `tags.ts` makes every region file stale: new `MAGIC`, new build.
 - **Words live in `app/shared/i18n.ts`** (English default, German when the system language is German, `t(key, {blank})`). No German or English literal in a component. Both columns need the same `{blanks}`; a test checks it. The voice is English only: Kokoro has no German voice. User agent is built in `MainActivity.userAgent`: app name, version and the project URL, never a person.

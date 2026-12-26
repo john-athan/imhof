@@ -2,7 +2,8 @@
 import * as C from "../map/controller";
 import { landAround, lieAt } from "../map/heights";
 import { weatherAt } from "../map/weather";
-import { articles, photos, sunshine, whereabouts, type Air, type Article, type Day, type Lie, type Photo } from "../../shared/point";
+import { articles, photos, sunshine, type Air, type Article, type Day, type Lie, type Photo } from "../../shared/point";
+import { whereabouts } from "./fallback";
 import type { Place } from "../../shared/places";
 import { near, type Cam, type Row } from "../../shared/webcams";
 import { openUrl } from "./native";

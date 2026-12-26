@@ -25,7 +25,7 @@ Named after Eduard Imhof, who painted the Swiss relief maps. His rules are the s
 - Routes by car, bike, foot and public transport with live delays; elevation profile; stops on the way.
 - Hikes: say how long you want to walk, how sporty you are and how far you would drive, and it looks for the nicest ones from where you are. The level sets the pace and the hardest trail (T1 to T4); a hike with a harder one is dropped. Round trips, summits, huts, paths instead of tarmac, the weather and the snow at that hour decide the order. It guides you to the car park, along the trail and back.
 - Turn-by-turn guidance, also with the screen off. The voice is recorded, so no speech engine is needed.
-- Without net, routes by car, bike and foot are computed on the phone inside a saved region, rerouting included.
+- Keeps working when a service fails or there is no connection: search, categories, routes, rerouting and hikes then come from the map tiles on the phone. A region file makes the routes exact. The app says which it used.
 - Offline areas, saved places, and links from other apps (`geo:`, `google.navigation:`, Google, Apple and OSM map links).
 - GeoJSON export and import for starred places, arrival planning from a calendar link and regional transfer estimates via Anzeiger.
 
@@ -52,6 +52,8 @@ No account, no analytics, no ads, no Google services. Your position is read on t
 | xn--3n8h.kaleve.dev | boarding and destination stops and scheduled departure minute, only on tapping the Anzeiger link | regional trip reliability in the browser |
 | wikidata.org, wikipedia.org, commons.wikimedia.org | the wikidata id or file name of a place; coordinates of a place you open | texts, articles and photos nearby |
 
+When a service does not answer, nothing goes to a replacement: the app only loads more map tiles of the area. What it learned about a place you opened (details, text) stays on the phone for the next time without a connection.
+
 Each host also sees your IP address and the app's user agent, as any web request does. The app asks for the location permission only when you ask it to show or follow your position. The permissions it declares: internet, network state, coarse and fine location, a foreground service of type location and notifications (guiding with the screen off), wake lock, vibrate. All hosts are listed in [`app/shared/sources.ts`](app/shared/sources.ts) and in the Content-Security-Policy of [`app/client/index.html`](app/client/index.html), which blocks every other one.
 
 ## Build
@@ -75,7 +77,9 @@ It does not know hills, time-dependent closures, or bans that run over a whole w
 
 The weather is what the models of the national services say for the current quarter of an hour, not a radar picture: a small shower can be missing or a little off. Clouds are drawn where the models see at least half the sky covered at a height; against the reports of 35 airports on one morning half of the cloud bases were within 155 m, so fog in a single valley can be missed. Open-Meteo is free for non-commercial use.
 
-Not possible with open data: live traffic, reviews, street-level imagery everywhere. Search and public transport need a connection, and so do routes outside a saved region.
+Not possible with open data: live traffic, reviews, street-level imagery everywhere. Public transport and weather need a connection.
+
+Without the search service Imhof reads places out of the map tiles: towns, summits, stops, shops, streets and car parks, in full near the middle of the map and only the large ones further away. Many house numbers are missing there. Without the route server and without a region file it joins the roads the map draws into a network. Compared with the exact network around Kochel and Munich, 120 walks came out with the same length (median 1.00) and nearly the same time (0.97 in the city, 0.99 in the Alps). Driving times are rougher, with medians from 0.79 in central Munich to 1.16 in the countryside, because tiles hold no speed limits, turn bans or lights. They hold no trail grades either, so a hike found this way says that its difficulty is unknown.
 
 ## Moving places to another phone
 
@@ -89,7 +93,7 @@ The map and the route graph are separate downloads. Open **Offline maps**, zoom 
 
 Use **Check offline** before leaving. This reads the saved map and terrain tiles locally and reports missing, unreadable or truncated entries. It also shows how many tiles had no data at download time. It does not check the accuracy, freshness or contents of the provider's data. Reconnect and use **Download missing tiles** to retry gaps in the saved area. Run the check again.
 
-Choose the matching `.imr` file for routing. Put the phone in airplane mode, reopen the app, check both ends of a route and calculate it. Star your destinations first. Coordinates work locally. A map download alone does not provide a searchable address index, current transit data or weather.
+Choose the matching `.imr` file for exact routing and trail grades. Put the phone in airplane mode, reopen the app, check both ends of a route and calculate it. Star your destinations first. Coordinates work locally. A map download alone finds places and routes too, with the limits described above, but holds no current transit data or weather.
 
 ## App links
 

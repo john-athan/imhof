@@ -88,7 +88,8 @@ the credits in its own screen (`app/shared/sources.ts`).
 | Public transport | Transitous | https://transitous.org/sources |
 | Place texts and photos | Wikidata, Wikipedia, Wikimedia Commons | per file, shown with the photo |
 
-Offline routing uses region files built from OpenStreetMap extracts (Geofabrik),
+The four tiles in `app/tests/tiles` are OpenFreeMap tiles of Kochel am See, made from
+OpenStreetMap data (ODbL). Offline routing uses region files built from OpenStreetMap extracts (Geofabrik),
 ODbL as well, with `app/tools/graph/build.ts`.
 
 ## Inspiration

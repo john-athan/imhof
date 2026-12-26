@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { setLang } from "../shared/i18n";
 import { NoWay, Region, Router, routes, type Travel, type Wish } from "../shared/router";
 import { decodeTopo, encodeTopo, In, Out, reversed } from "../shared/router/format";
-import { attrOf, barrierOf } from "../tools/graph/tags";
+import { attrOf, barrierOf } from "../shared/router/tags";
 import { fileSource } from "../tools/graph/try";
 import type { Pt } from "../shared/geo";
 

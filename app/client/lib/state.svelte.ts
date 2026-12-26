@@ -27,8 +27,8 @@ export const s = $state({
   progress: null as Progress | null, muted: load("muted", false), detour: "none" as "none" | "asking" | "failed", sim: false,
   base: load<Base>("base", "karte"), relief3d: load("relief3d", true), transit: load("transit", false), snow: load("snow", true), snowSeen: null as Snow | null | "looking", weather: load("weather", true), sky: null as Field | null, lightChoice: load<Light | "auto">("light", "auto"), light: "mittag" as Light, minute: null as number | null,
   bearing: 0, pitch: 0, zoom: 4, lat: 0, saved: load<Place[]>("saved", []), home: load<Place | null>("home", null), work: load<Place | null>("work", null), parked: load<Place | null>("parked", null), recent: load<Place[]>("recent", []),
-  hikeWish: load<Wish>("hikeWish", { hours: 4, level: 1, drive: 60 }), hikes: load<Hike[]>("hikes", []), picked: null as Hike | null, hiking: "", hikeError: "", hikeWhen: null as number | null, hikeFor: load<number | null>("hikeFor", null),
-  region: null as RegionInfo | null, server: load("server", true), own: false, taking: null as null | { done: number; all: number }, toast: "", online: navigator.onLine, area: null as null | { done: number; all: number }, areas: [] as Area[], wide: false,
+  hikeWish: load<Wish>("hikeWish", { hours: 4, level: 1, drive: 60 }), hikes: load<Hike[]>("hikes", []), picked: null as Hike | null, hiking: "", hikeError: "", hikeNote: "", hikeWhen: null as number | null, hikeFor: load<number | null>("hikeFor", null),
+  region: null as RegionInfo | null, server: load("server", true), own: false, byMap: false, taking: null as null | { done: number; all: number }, toast: "", online: navigator.onLine, area: null as null | { done: number; all: number }, areas: [] as Area[], wide: false,
 });
 export function go(v: View, detent?: typeof s.detent) { if (v !== s.view) { s.back.push(s.view); if (s.back.length > 20) s.back.shift(); } s.view = v; if (detent) s.detent = detent; }
 export function home() { s.view = "home"; s.back = []; s.detent = "peek"; }

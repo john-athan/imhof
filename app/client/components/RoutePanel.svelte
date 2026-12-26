@@ -34,7 +34,7 @@
 {:else if r}
   <div class="go"><button class="main" onclick={() => A.startGuide()}><Icon name="go" size={20} />{t("go")}</button><button aria-label={t("directions")} onclick={() => go("steps", "full")}><Icon name="list" /></button><button aria-label={t("testDrive")} onclick={() => A.startGuide(true)}><Icon name="play" /></button></div>
   {#each s.routes as x, i}<button class="trip" class:on={i === s.chosen} onclick={() => A.choose(i)}><span class="hd"><b>{A.minutes(x.time)}</b><span>{A.meters(x.length)}</span></span><small>{note(x, i)}</small></button>{/each}
-  <p class="src">{s.own ? t("calcLocal") : t("calcServer")}</p>
+  <p class="src">{t(s.byMap ? "calcMap" : s.own ? "calcLocal" : "calcServer")}</p>
   {#if s.profile && c && r.mode !== "auto"}<Profile data={s.profile} up={c.up} down={c.down} ahead={Array.isArray(s.ahead) ? s.ahead : null} text={A.aheadText()} note={A.aheadNote()} />{:else if A.aheadText()}<p class="note">{A.aheadText()}</p>{/if}
 {/if}
 {#if r && !s.routing}<Conditions />{/if}

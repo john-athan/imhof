@@ -6,6 +6,14 @@ that F-Droid shows live in `fastlane/metadata/android/en-US/changelogs/`.
 
 ## [Unreleased]
 
+### Added
+- Search, categories, routes, rerouting and hike planning keep working without a connection or when a service does not answer. They use the map on the phone, and the app says so and what is missing
+- Details of places you opened before are there without a connection
+
+### Fixed
+- When the search service was unavailable, looking for hikes failed. It now finds goals and car parks on the map
+- A failed service is left alone for a minute instead of being asked again with every letter
+
 ## [0.7] - 2026-12-26
 
 ### Added

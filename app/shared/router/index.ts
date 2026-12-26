@@ -11,10 +11,10 @@ export { Region, Router, type Source, type Travel, type Wish };
 const FAR = 250;
 export class NoWay extends Error {}
 /** Routes through the points, the best first; alternatives only between two points. */
-export function routes(r: Router, points: Pt[], t: Travel, w: Wish = {}, toward?: number, alternatives = 2): Route[] {
+export function routes(r: Router, points: Pt[], t: Travel, w: Wish = {}, toward?: number, alternatives = 2, far = FAR): Route[] {
   const M = 1e6, a = points.map((p, i) => r.anchor(Math.round(p[0] * M), Math.round(p[1] * M), t, i === 0 ? toward : undefined));
   // a place far from every road we know is most likely past the region's edge: better no route than one to elsewhere
-  if (a.some(x => !x || x.off > FAR)) throw new NoWay(say("noRoadInRegion"));
+  if (a.some(x => !x || x.off > far)) throw new NoWay(say("noRoadInRegion"));
   const legs: Found[] = [];
   for (let i = 1; i < a.length; i++) { const f = r.find(a[i - 1]!, a[i]!, t, w, i === 1 ? toward : undefined); if (!f) throw new NoWay(say("noWay")); legs.push(f); }
   const best = assemble(r, legs, t), out = [best];

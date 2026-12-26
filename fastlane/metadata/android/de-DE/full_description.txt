@@ -7,7 +7,7 @@ Imhof ist eine Karte für Android ohne Google, gezeichnet nach den Schweizer Rel
 • Routen für Auto, Rad, zu Fuß und mit Bus und Bahn, mit Höhenprofil
 • Wanderungen planen, passend zu Zeit, Kondition und Anfahrt, auf Wegen bis zu der Schwierigkeit, die du willst
 • Abbiegehinweise, auch bei ausgeschaltetem Bildschirm, gesprochen von einer aufgenommenen Stimme, daher ohne Sprachausgabe des Systems
-• Offline-Kartengebiete: Innerhalb eines gespeicherten Gebiets rechnet das Handy Routen für Auto, Rad und Fußgänger selbst, samt Neuberechnung
+• Funktioniert ohne Netz und wenn ein Dienst ausfällt: Suche, Routen für Auto, Rad und Fußgänger, Neuberechnung und Wanderungen kommen dann aus der Karte auf dem Handy
 • Gespeicherte Orte und Links aus anderen Apps (geo:, Google-, Apple- und OpenStreetMap-Kartenlinks)
 • Deutsch und Englisch
 
@@ -17,6 +17,6 @@ Einen Imhof-Server gibt es nicht. Die App spricht direkt mit offenen Diensten vo
 
 Kein Konto, keine Werbung, keine Statistik, keine Google-Dienste. Ihr Standort wird auf dem Handy gelesen, um Sie auf der Karte zu zeigen und zu führen. Er verlässt das Handy nur, wenn Sie ihn als Start einer Route nutzen oder einen Ort in Ihrer Nähe nachschlagen, wie bei jedem Routenplaner. Gespeicherte Orte und der Verlauf bleiben auf dem Gerät und gehören nicht zur Android-Sicherung.
 
-Mit offenen Daten nicht möglich: Verkehrslage in Echtzeit, Bewertungen, Straßenansichten. Suche und öffentlicher Verkehr brauchen eine Verbindung, ebenso Routen außerhalb eines gespeicherten Gebiets.
+Mit offenen Daten nicht möglich: Verkehrslage in Echtzeit, Bewertungen, Straßenansichten. Öffentlicher Verkehr und Wetter brauchen eine Verbindung, ebenso Gegenden, deren Karte nicht auf dem Handy ist.
 
 Freie Software, MIT-Lizenz.

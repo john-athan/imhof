@@ -2,7 +2,7 @@
   import { untrack, onMount } from "svelte";
   import { t } from "../../shared/i18n";
   import type { Pending } from "../../shared/bookmarks";
-  import { atPoint, coordinates, search, type Place } from "../../shared/places";
+  import { atPoint, coordinates, type Place } from "../../shared/places"; import { search } from "../lib/fallback";
   import { center } from "../map/controller";
   import { s } from "../lib/state.svelte";
   import Row from "./Row.svelte";
@@ -27,7 +27,7 @@
     const run = request = new AbortController();
     message = ""; searching = true;
     try {
-      const results = await search(query.trim(), center(), s.zoom, run.signal);
+      const results = (await search(query.trim(), center(), s.zoom, run.signal)).list;
       if (run.signal.aborted) return;
       hits = results;
       if (!hits.length) message = t("nothingFoundToast",{q:query.trim()});

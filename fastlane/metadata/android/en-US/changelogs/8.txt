@@ -1,0 +1,1 @@
+Works offline and when a service is down: search, categories, routes, rerouting and hikes then come from the map on your phone. The app tells you when it does this and what is missing, such as trail grades. Save an area under Offline maps to have it with you.

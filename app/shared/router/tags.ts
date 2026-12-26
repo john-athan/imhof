@@ -1,6 +1,6 @@
 // From OSM tags to the 32 bits of shared/router/format.ts. Defaults follow German and Austrian road law.
-import { BIKE_B, BIKE_F, CAR_B, CAR_F, CLASS, DEST, FOOT, LINK, ROUND, TOLL, TUNNEL } from "../../shared/router/format";
-import type { Tags } from "./pbf";
+import { BIKE_B, BIKE_F, CAR_B, CAR_F, CLASS, DEST, FOOT, LINK, ROUND, TOLL, TUNNEL } from "./format";
+export type Tags = Record<string, string>;
 
 const YES = new Set(["yes", "designated", "permissive", "official", "destination", "customers", "delivery", "permit"]), NO = new Set(["no", "private", "agricultural", "forestry", "use_sidepath", "military", "emergency", "agricultural;forestry", "forestry;agricultural", "restricted"]);
 const CAR = new Set(["motorway", "trunk", "primary", "secondary", "tertiary", "unclassified", "residential", "living_street", "service", "road"]);

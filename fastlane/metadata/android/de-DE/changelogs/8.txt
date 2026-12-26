@@ -1,0 +1,1 @@
+Funktioniert ohne Netz und wenn ein Dienst ausfällt: Suche, Kategorien, Routen, Neuberechnung und Wanderungen kommen dann aus der Karte auf dem Handy. Die App sagt dir, wann das so ist und was fehlt, etwa die Schwierigkeit der Wege. Speichere ein Gebiet unter Offline-Karten, dann hast du es dabei.

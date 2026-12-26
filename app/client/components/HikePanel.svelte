@@ -27,11 +27,12 @@
     {:else}<button class="main" onclick={walk}><Icon name="go" size={20} />{t("hike.go")}</button>{#if p.park}<button aria-label={t("hike.driveBack")} onclick={() => H.driveBack(p)}><Icon name="auto" /></button>{/if}{/if}
     <button aria-label={t("testDrive")} onclick={() => A.startGuide(true)}><Icon name="play" /></button>
   </div>
+  {#if !p.sac}<p class="warn">{t("hike.unknown")}</p>{/if}
   {#each warn as x}<p class="warn">{x}</p>{/each}
   {#if s.profile && s.profile.length > 1}<Profile data={s.profile} up={p.up} down={p.down} ahead={Array.isArray(s.ahead) ? s.ahead : null} text={A.aheadText()} note={A.aheadNote()} />{/if}
   <ul>
     <li>{shape(p)}{p.sac ? `, ${t("hike.grade", { n: p.sac })}: ${t("hike.s" + p.sac)}` : ""}</li>
-    {#if p.sac}<li>{t("hike.trails", { n: Math.round(p.path * 100) })}, {t("hike.tar", { n: Math.round(p.paved * 100) })}</li>{/if}
+    {#if p.sac || p.map}<li>{t("hike.trails", { n: Math.round(p.path * 100) })}, {t("hike.tar", { n: Math.round(p.paved * 100) })}</li>{/if}
     <li>{t("hike.highest", { h: A.height(p.top) })}</li>
     {#if p.park}<li>{t("hike.park", { x: [p.park.name, p.park.address].filter(Boolean).join(", ") })}, {t("hike.byCar", { t: A.minutes(p.drive) })}</li>{/if}
   </ul>
@@ -51,6 +52,7 @@
     <button class="find" onclick={() => { edit = false; s.detent = s.wide ? s.detent : "half"; H.find(); }}><Icon name="mountain" size={22} />{t("hike.find")}</button>
   </div>{/if}
   {#if s.hikeError}<p class="note" role="status">{s.hikeError}</p>{#if !edit}<button class="ghost" onclick={() => H.find()}>{t("tryAgain")}</button>{/if}{/if}
+  {#if s.hikeNote}<p class="note" role="status">{s.hikeNote}</p>{/if}
   {#each s.hikes as h, i (h.id)}
     <button class="found" onclick={() => H.pick(h)}><span class="n">{i + 1}</span><span class="what"><b>{h.goals.map(g => g.name).join(", ")}</b>
       <span class="line">{A.minutes(Math.round(h.time / 300) * 300)}, {A.meters(h.route.length)}, {t("hike.up", { h: A.height(Math.round(h.up / 10) * 10) })}</span>

@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import { t, locale } from "../../shared/i18n";
-  import { coordinates, atPoint, search, type Place } from "../../shared/places";
+  import { coordinates, atPoint, type Place } from "../../shared/places"; import { search } from "../lib/fallback";
   import type { Appointment } from "../../shared/links";
   import { s } from "../lib/state.svelte";
   import { endGuide, routeTo } from "../lib/actions";
@@ -31,7 +31,7 @@
   async function lookup() {
     searching = true; message = "";
     try {
-      results = await search(request.address, center(), s.zoom, controller.signal);
+      results = (await search(request.address, center(), s.zoom, controller.signal)).list;
       if (!results.length) message = t("nothingFoundToast", {q:request.address});
     } catch { message = t("searchDown"); }
     finally { searching = false; }

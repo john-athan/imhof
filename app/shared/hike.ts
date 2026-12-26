@@ -17,7 +17,7 @@ export const LEVELS: (Tempo & { sac: number })[] = [
 export type Hike = {
   id: string; goals: Place[]; park: Place | null; from: Pt; drive: number; km: number; route: Route; time: number; up: number; down: number; top: number;
   /** share of the way that is not walked twice; share on paths; share on tarmac; hardest trail as far as mapped, null if nobody was asked */
-  loop: number; path: number; paved: number; sac: number | null; sky: Air | null; score: number;
+  loop: number; path: number; paved: number; map?: boolean; sac: number | null; sky: Air | null; score: number;
 };
 /** What the air and the ground at the goal are like while you are out: mm of rain, cm of snow lying, gusts in km/h. */
 export type Air = { wet: number; snow: number; gusts: number; temp: number; code: number };
@@ -201,4 +201,10 @@ export async function groundOf(line: Pt[], signal?: AbortSignal, f: F = fetch): 
   const j = await post("/trace_attributes", { shape: line.map(p => ({ lat: +p[1].toFixed(6), lon: +p[0].toFixed(6) })), shape_match: "walk_or_snap", costing: "pedestrian", costing_options: { pedestrian: { max_hiking_difficulty: 6 } }, filters: { attributes: ["edge.length", "edge.use", "edge.surface", "edge.sac_scale"], action: "include" } }, signal, f);
   return underfoot(j.edges);
 }
+/** The steepest 150 m of a way, as rise over run. It keeps the worst out where nobody says how hard a trail is, and no more
+ *  than that: around Kochel half of the T4 trails are no steeper than half of the T2 ones, so the panel warns as well. */
+export function steepest(p: Profile): number { let k = 0, m = 0; for (let i = 1; i < p.length; i++) { while (k + 1 < i && p[i][0] - p[k + 1][0] >= 150) k++; const run = p[i][0] - p[k][0]; if (run >= 150) m = Math.max(m, Math.abs(p[i][1] - p[k][1]) / run); } return m; }
+export const STEEP = [.4, .6, .8, 1];
+/** Points of a line every so many metres, both ends included. */
+export const every = (line: Pt[], len: number[], step: number): Pt[] => { const out = [line[0]]; let last = 0; for (let i = 1; i < line.length - 1; i++) if (len[i] - last >= step) { out.push(line[i]); last = len[i]; } out.push(line[line.length - 1]); return out; };
 export const summit = (p: Profile) => Math.round(Math.max(...p.map(x => x[1])));
