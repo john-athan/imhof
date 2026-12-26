@@ -24,11 +24,11 @@ async function position(signal: AbortSignal): Promise<Pt | null> {
   while (!routeOrigin(s.fix, Date.now()) && performance.now() < until && !s.denied) { await new Promise(r => setTimeout(r, 250)); signal.throwIfAborted(); }
   return !s.denied && routeOrigin(s.fix, Date.now()) ? plain(s.fix!.at) : null;
 }
-/** What Photon knows around a point, asked once a second at most: it shuts out whoever asks in a hurry, the ordinary search included. */
+/** What Photon knows around a point, asked every second and a half at most: it shuts out whoever asks in a hurry, the ordinary search included. */
 const known = new Map<string, Place[]>(); let asking = 0;
 async function around(tags: string[], at: Pt, km: number, signal: AbortSignal): Promise<Place[] | null> {
   const k = `${tags[0]} ${at.map(x => x.toFixed(3))} ${km.toFixed(1)}`, had = known.get(k); if (had) return had;
-  const wait = asking + 1000 - performance.now(); if (wait > 0) await new Promise(r => setTimeout(r, wait)); signal.throwIfAborted(); asking = performance.now();
+  const wait = asking + 1500 - performance.now(); if (wait > 0) await new Promise(r => setTimeout(r, wait)); signal.throwIfAborted(); asking = performance.now();
   try { const l = await category(tags, at, km, signal); known.set(k, l); if (known.size > 40) known.delete(known.keys().next().value!); return l; } catch { signal.throwIfAborted(); return null; }
 }
 /** Seconds by car to each place. Without the server the phone reckons a few of them itself, if it has the region. */

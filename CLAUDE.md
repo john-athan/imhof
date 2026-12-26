@@ -25,8 +25,8 @@
   `app/vendor/webcams.json`; before a release run `bun tools/webcams.ts` from `app/`. The app itself never asks Overpass, whose public server is not for apps.
 - Move the camera with `offset`, never with `padding`: MapLibre keeps padding and adds the next one to it.
 - A tile source, API or image host needs its entry in `sources.ts` and in the CSP of `app/client/index.html`.
-- Hikes are `app/shared/hike.ts` (levels, goals, pairing, the score) and `app/client/lib/hike.ts` (the search, one question a second
-  each to Valhalla and Photon). Never harder than asked: the limit goes to the server, the answer is checked again with
+- Hikes are `app/shared/hike.ts` (levels, goals, pairing, the score) and `app/client/lib/hike.ts` (the search, one question a second to
+  Valhalla, one in a second and a half to Photon). Never harder than asked: the limit goes to the server, the answer is checked again with
   `/trace_attributes`, and rerouting keeps it. The matrix takes 100 pairs at most, isochrones 60 minutes. Photon shuts an address
   out for an hour or more after a burst, the ordinary search with it (2026-12-26): test against recorded answers, not the service.
 - The router is `app/shared/router/` (no DOM). A change to its costs or turns gets a run of `tools/graph/referee.ts`; the
