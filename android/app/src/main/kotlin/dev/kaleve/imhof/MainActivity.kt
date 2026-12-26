@@ -223,7 +223,7 @@ class MainActivity : Activity(), SensorEventListener {
         private const val HOST = "imhof.localhost"
         private const val ORIGIN = "https://$HOST/"
         fun mime(path: String) = when (path.substringAfterLast('.')) {
-            "html" -> "text/html"; "js", "mjs" -> "text/javascript"; "css" -> "text/css"; "svg" -> "image/svg+xml"; "json" -> "application/json"; "ttf" -> "font/ttf"; "ogg" -> "audio/ogg"; "png" -> "image/png"; else -> "application/octet-stream"
+            "html" -> "text/html"; "js", "mjs" -> "text/javascript"; "css" -> "text/css"; "svg" -> "image/svg+xml"; "json" -> "application/json"; "ttf" -> "font/ttf"; "ogg" -> "audio/ogg"; "png" -> "image/png"; "webp" -> "image/webp"; else -> "application/octet-stream"
         }
     }
 }

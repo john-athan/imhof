@@ -6,7 +6,7 @@
   platform's speech engine. A new line goes into `app/shared/voice.ts`, then run the tool: it records only what is missing.
 - Everything painted is in `app/client/map/style.ts` and `app/shared/light.ts`. Judge it in screenshots at phone size, in
   all four lights, flat and tilted. The relief light stays in the northwest and anchored to the map.
-- `app/shared/` has no DOM and is what the tests cover. `app/client/map/controller.ts` is the only file that touches the map.
+- `app/shared/` has no DOM and is what the tests cover. `app/client/map/controller.ts` is the only file that touches the map of the Earth.
 - The snow line is `app/shared/snow.ts` (the estimate) and `app/client/map/snow.ts` (the pictures). NASA paints cloud and bare ground both transparent; only the palette tells them apart.
 - The weather is `app/shared/weather.ts` (what the answer means) and `app/client/map/sky.ts` (what falls, all on the graphics
   chip). Drops have their own height above the sea: tied to the terrain they jumped when it loaded. Judge motion by reading
@@ -18,6 +18,9 @@
 - What a card says about any point is `app/shared/point.ts`, gathered in `app/client/lib/around.svelte.ts`; each part comes alone
   and one that fails is left out. Photos come from the Commons search with `filemime:image/jpeg`: its plain geosearch returns mostly
   aerial survey sheets in the mountains. Test runs use up Open-Meteo's allowance per minute: a missing forecast may be a 429.
+- The Moon is a second map (`app/client/map/moon.ts`, style in `style.ts`) that lives only while it is open. The app carries tiles to zoom 3 and
+  the names (`bun tools/moon.ts <work folder>` makes `app/vendor/moon`); finer ones are cut from one large GeoTIFF at the USGS by range
+  requests (`app/shared/cog.ts`, `moon.ts`). A change to `MOON_TONE` needs the tool run again, or the two no longer match.
 - Webcams are linked, never shown: foto-webcam.eu and others forbid copies of their pictures and welcome links. The list is
   `app/vendor/webcams.json`; before a release run `bun tools/webcams.ts` from `app/`. The app itself never asks Overpass, whose public server is not for apps.
 - Move the camera with `offset`, never with `padding`: MapLibre keeps padding and adds the next one to it.

@@ -17,6 +17,7 @@ Named after Eduard Imhof, who painted the Swiss relief maps. His rules are the s
 ## What it does
 
 - Map, terrain and aerial imagery, flat, in 3D and as a globe. Contour lines in the terrain view.
+- The Moon: zoom out until it hangs beside the globe, in its phase of the day, and tap it. A photo map down to 100 m with the official names and the Apollo landing sites.
 - Search, categories, place cards with opening hours, photos and departures.
 - The snow line, as satellites last saw it: a line on the map, white above it.
 - The weather of this quarter of an hour in the tilted view: rain, snow above the height where it melts, clouds at their forecast height with their shadows on the ground, and the wind that slants them.
@@ -41,6 +42,7 @@ No account, no analytics, no ads, no Google services. Your position is read on t
 | tiles.mapterhorn.com | terrain tiles of that area | relief, 3D, contour lines |
 | wmtsod1.bayernwolke.de, tiles.maps.eox.at | image tiles of that area, when the layer is on | aerial and satellite layers |
 | gibs.earthdata.nasa.gov (NASA) | the snow picture tiles of the region you look at, unless the snow line is off | snow line |
+| astrogeo-ard.s3.us-west-2.amazonaws.com (USGS) | which pieces of the Moon picture you look at, only when you zoom in on the Moon | the Moon close up |
 | api.open-meteo.com | a place you open and the lowest ground near it, unless the weather is off; 25 points across the area you look at and up to 12 along a route, unless the weather is off | weather now and at the hour you start |
 | photon.komoot.io | the search text; coordinates of a tapped place | search, place lookup |
 | nominatim.openstreetmap.org | the OSM id of a place; coordinates of a point you mark | place details, where a point is |

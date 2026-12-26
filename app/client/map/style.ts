@@ -1,7 +1,8 @@
 // The map style, built from a palette. Everything painted is here; nothing is painted anywhere else except the route,
 // the position and the cast shadows, which are data and sit in their own layers (overlay ids start with "x-").
 import type { StyleSpecification, LayerSpecification } from "maplibre-gl";
-import type { Palette } from "../../shared/light";
+import { MOON, type Palette } from "../../shared/light";
+import { CARRIED, DEEPEST, type Name } from "../../shared/moon";
 import { SRC } from "../../shared/sources";
 import { lang, nameKeys } from "../../shared/i18n";
 
@@ -234,5 +235,29 @@ export function buildStyle(o: StyleOptions): StyleSpecification {
     sky: { "sky-color": p.sky, "horizon-color": p.horizon, "fog-color": p.fog, "fog-ground-blend": .62, "horizon-fog-blend": .7, "sky-horizon-blend": .75, "atmosphere-blend": z(0, .9, 5, .75, 8, 0) },
     light: { anchor: "map", position: [1.4, 315, 42], color: p.lamp, intensity: p.lampIntensity * (.35 + .65 * (o.sun ?? 1)) },
     ...(o.exaggeration ? { terrain: { source: "ground", exaggeration: o.exaggeration } } : {}),
+  } as any;
+}
+
+/** The Moon: its picture and its names, the large ones first. Seas in italics, as water is on the Earth. */
+export function moonStyle(names: Name[]): StyleSpecification {
+  const kind = (...k: string[]): any => ["match", ["get", "kind"], k, true, false], paint = (c: string) => ({ "text-color": c, "text-halo-color": MOON.halo + "cc", "text-halo-width": 1.4, "text-halo-blur": .6 });
+  const name = (id: string, filter: any, layout: any, colour: string, min = 0): any => ({ id, type: "symbol", source: "names", minzoom: min, filter, layout: { "text-field": ["get", "name"], "text-max-width": 7, "text-padding": 6, "symbol-sort-key": ["-", 0, ["get", "km"]], ...layout }, paint: paint(colour) });
+  const from = (...s: number[]): any => [">=", ["get", "km"], ["step", ["zoom"], ...s]]; // the smallest that is named at a zoom, in km
+  return {
+    version: 8, name: "Moon", projection: { type: "globe" }, "font-faces": faces(location.origin), sky: { "atmosphere-blend": 0 },
+    sources: {
+      carried: { type: "raster", tiles: [`${location.origin}/moon/{z}/{x}/{y}.webp`], tileSize: 256, maxzoom: CARRIED },
+      fine: { type: "raster", tiles: ["moon://{z}/{x}/{y}"], tileSize: 384, minzoom: CARRIED + 1, maxzoom: DEEPEST },
+      names: { type: "geojson", data: { type: "FeatureCollection", features: names.map(([name, lng, lat, km, kind]) => ({ type: "Feature", properties: { name, km, kind }, geometry: { type: "Point", coordinates: [lng, lat] } })) } },
+    },
+    layers: [
+      { id: "carried", type: "raster", source: "carried", paint: { "raster-fade-duration": 0 } },
+      { id: "fine", type: "raster", source: "fine", minzoom: CARRIED, paint: { "raster-fade-duration": 250 } },
+      name("crater", ["all", kind("crater"), from(400, 2, 180, 3, 90, 4, 45, 5, 22, 6, 8, 7, 0)], { "text-font": [F.cond], "text-size": z(2, 11, 8, 15) }, MOON.ink, 1.6),
+      name("height", ["all", kind("height"), from(500, 3, 200, 4, 90, 5, 40, 6, 0)], { "text-font": [F.serif], "text-size": z(2, 11, 8, 15) }, MOON.height, 2.2),
+      name("sea", ["all", kind("sea"), from(600, 1.6, 350, 2.6, 150, 4, 0)], { "text-font": [F.serif], "text-size": z(1, 11.5, 5, 19), "text-letter-spacing": .1 }, MOON.sea, .6),
+      { id: "landingdot", type: "circle", source: "names", filter: kind("landing"), minzoom: 1.6, paint: { "circle-radius": z(1.6, 2.2, 6, 4.5), "circle-color": MOON.landing, "circle-stroke-color": MOON.halo, "circle-stroke-width": 1.2 } },
+      name("landing", kind("landing"), { "text-font": [F.semi], "text-size": z(2, 11, 7, 14), "text-anchor": "top", "text-offset": [0, .5] }, MOON.landing, 2.4),
+    ],
   } as any;
 }
