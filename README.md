@@ -8,7 +8,7 @@
 
 <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/01.png" alt="The Matterhorn in tilted relief, as Imhof draws it" width="320">
 
-[<img src="https://fdroid.gitlab.io/artwork/badge/get-it-on.png" alt="Get it on F-Droid" height="80">](https://f-droid.org/packages/dev.kaleve.imhof)
+Download the APK from the [latest release](https://github.com/john-athan/imhof/releases/latest). Android 13 or later. It is not on F-Droid yet.
 
 </div>
 
