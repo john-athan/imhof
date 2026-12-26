@@ -5,7 +5,7 @@ name: Release
 # build the APK around it, and prints its checksum, so a drifting build
 # environment shows up here before it shows up in an F-Droid build.
 #
-# Private tags without signing secrets use the workstation's existing release
+# Tags without signing secrets use the workstation's existing release
 # key. Keep the unsigned build in Actions for one day for local verification
 # and signing. Only the signed APK belongs on the GitHub release.
 #
@@ -71,21 +71,20 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v')
         id: signing
         env:
-          PRIVATE_REPO: ${{ github.event.repository.private }}
           HAS_KEY: ${{ secrets.IMHOF_KEYSTORE_BASE64 != '' }}
           HAS_PASSWORD: ${{ secrets.IMHOF_KEYSTORE_PASSWORD != '' }}
         run: |
           set -euo pipefail
           if [[ "$HAS_KEY" == true && "$HAS_PASSWORD" == true ]]; then
             echo "where=runner" >> "$GITHUB_OUTPUT"
-          elif [[ "$PRIVATE_REPO" == true && "$HAS_KEY" == false && "$HAS_PASSWORD" == false ]]; then
+          elif [[ "$HAS_KEY" == false && "$HAS_PASSWORD" == false ]]; then
             echo "where=workstation" >> "$GITHUB_OUTPUT"
           else
             echo "Incomplete release signing configuration." >&2
             exit 1
           fi
 
-      - name: Keep the private build for workstation signing
+      - name: Keep the build for workstation signing
         if: steps.signing.outputs.where == 'workstation'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
