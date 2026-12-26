@@ -35,28 +35,27 @@ app.
 
 ## npm packages bundled into the web app
 
-`app/bun.lock` pins every version with a sha512 hash, and `bun install
---frozen-lockfile` refuses anything else. Two direct dependencies:
+`app/bun.lock` pins each package with a sha512 hash, and `bun install
+--frozen-lockfile` installs those two and nothing else (`app/tools/prune-lock.ts`):
 
 | Package | Version | License |
 | --- | --- | --- |
 | maplibre-gl | see `app/package.json` | BSD-3-Clause (Copyright (c) 2023, MapLibre contributors) |
 | svelte | see `app/package.json` | MIT (Copyright (c) 2016-2025 Svelte Contributors) |
 
-Their dependencies, as resolved in `app/bun.lock`. Some of them (acorn, esrap,
-magic-string, zimmerframe and the like) only run inside the Svelte compiler at
-build time and do not reach the APK.
+The published build of maplibre-gl already contains code of its own
+dependencies, so their licenses apply to the APK too:
 
 | License | Packages |
 | --- | --- |
 | BSD-3-Clause | @mapbox/vector-tile, pbf |
 | BSD-2-Clause | @mapbox/tiny-sdf, @mapbox/unitbezier |
 | ISC | @mapbox/point-geometry, @maplibre/geojson-vt, @maplibre/maplibre-gl-style-spec, earcut, kdbush, potpack, quickselect, tinyqueue |
-| MIT | @jridgewell/* (gen-mapping, remapping, resolve-uri, sourcemap-codec, trace-mapping), @mapbox/jsonlint-lines-primitives, @maplibre/vt-pbf, @sveltejs/acorn-typescript, @types/estree, @types/geojson, acorn, bidi-js, clsx, devalue, esm-env, esrap, gl-matrix, is-reference, json-stringify-pretty-compact, locate-character, magic-string, minimist, murmurhash-js, protocol-buffers-schema, require-from-string, zimmerframe, zustand |
+| MIT | @mapbox/jsonlint-lines-primitives, @maplibre/vt-pbf, bidi-js, gl-matrix, json-stringify-pretty-compact, murmurhash-js, protocol-buffers-schema, require-from-string, zustand |
 | MIT OR Apache-2.0 | @maplibre/mlt |
-| Apache-2.0 | aria-query, axobject-query |
 
-Each package keeps its own license file in `node_modules` after `bun install`.
+`app/build.ts` carries the few lines of esm-env (MIT, Copyright (c) Benjamin
+McCann) that the Svelte runtime imports.
 
 ## Android build
 

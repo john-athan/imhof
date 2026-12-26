@@ -1,11 +1,29 @@
 // Builds the web app into dist/. The Android app packs that folder; a browser can be served it by tools/serve.ts.
-import { compile, compileModule } from "svelte/compiler";
 import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { basename, join } from "node:path";
 
 const root = import.meta.dir, out = join(root, "dist"), dev = process.argv.includes("--dev");
 rmSync(out, { recursive: true, force: true }); mkdirSync(join(out, "assets"), { recursive: true });
+// Only svelte and maplibre-gl are installed: tools/prune-lock.ts keeps their own dependencies out of bun.lock.
+// Both ship self-contained builds. The compiler is loaded by its path ("svelte/compiler" would resolve to the
+// unbundled sources, which want those packages), and esm-env, the one helper the Svelte runtime imports, is
+// these modules, loaded under the paths the package's files would have so chunk names come out the same.
+const { compile, compileModule } = createRequire(import.meta.url)(join(root, "node_modules/svelte/compiler/index.js")) as typeof import("svelte/compiler");
+// the modules of esm-env 1.2.2 (MIT, Copyright (c) Benjamin McCann) that a browser build reaches
+const esmEnv: Record<string, [file: string, code: string]> = {
+  "esm-env": ["index.js", `export { default as BROWSER } from 'esm-env/browser';
+export { default as DEV } from 'esm-env/development';
+export { default as NODE } from 'esm-env/node';`],
+  "esm-env/browser": ["true.js", `export default true;`],
+  "esm-env/development": ["dev-fallback.js", `const node_env = globalThis.process?.env?.NODE_ENV;
+export default node_env && !node_env.toLowerCase().startsWith('prod');`],
+  "esm-env/node": ["false.js", `export default false;`],
+};
+const at = (file: string) => join(root, "node_modules/esm-env", file);
 const svelte: import("bun").BunPlugin = { name: "svelte", setup(b) {
+  b.onResolve({ filter: /^esm-env(\/.*)?$/ }, ({ path }) => ({ path: at(esmEnv[path]![0]) }));
+  b.onLoad({ filter: /node_modules\/esm-env\// }, ({ path }) => ({ contents: Object.values(esmEnv).find(([f]) => at(f) === path)![1], loader: "js" }));
   b.onLoad({ filter: /\.svelte$/ }, async ({ path }) => ({ contents: compile(await Bun.file(path).text(), { filename: basename(path), generate: "client", css: "injected", dev }).js.code, loader: "js" }));
   b.onLoad({ filter: /\.svelte\.ts$/ }, async ({ path }) => ({ contents: compileModule(new Bun.Transpiler({ loader: "ts" }).transformSync(await Bun.file(path).text()), { filename: basename(path), generate: "client", dev }).js.code, loader: "js" }));
 } };
