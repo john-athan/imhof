@@ -14,7 +14,7 @@ named a service.
 | Source Serif 4 | SourceSerif4-500i | SIL OFL 1.1 | Copyright 2014 to 2021 Adobe Systems Incorporated (http://www.adobe.com/), with Reserved Font Name 'Source' |
 
 The copyright and license lines are the ones in each font's own name table. The
-license text is at https://openfontlicense.org. The fonts are used unmodified and
+license text is in `app/vendor/fonts/OFL.txt` and ships inside the app. The fonts are used unmodified and
 are not sold on their own, which is what the OFL asks.
 
 ## Icons (`app/vendor/maki`, `app/client/map/maki.json`)

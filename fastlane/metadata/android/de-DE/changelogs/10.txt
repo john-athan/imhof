@@ -1,0 +1,1 @@
+Die Vorschau einer Wanderung oder eines Fußwegs ist jetzt ein Bild aus ihren Daten: Anstieg, Wolken in ihrer echten Höhe, Regen und Schnee, Tageslicht, Sonne und Mond, Wind, Schwierigkeit und Untergrund. Fotos entlang des Wegs siehst du auf der Karte und als Streifen, in der Reihenfolge, in der du daran vorbeikommst. Alle Zahlen gibt es weiterhin, einen Fingertipp entfernt.
