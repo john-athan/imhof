@@ -2,7 +2,7 @@
   // A hike for the time, the legs and the drive somebody has: the wishes, what was found, and one of them in detail.
   import { onMount } from "svelte";
   import { t, lang } from "../../shared/i18n";
-  import Icon from "./Icon.svelte"; import Profile from "./Profile.svelte"; import Conditions from "./Conditions.svelte";
+  import Icon from "./Icon.svelte"; import WayPicture from "./WayPicture.svelte";
   import { s, toast } from "../lib/state.svelte"; import * as A from "../lib/actions"; import * as H from "../lib/hike"; import { center } from "../map/controller";
   import { between, nightShort, nightText, uvText } from "../lib/daylight"; import { span } from "../../shared/ahead";
   import { LEVELS, type Hike } from "../../shared/hike"; import { dist, type Pt } from "../../shared/geo";
@@ -31,14 +31,14 @@
   </div>
   {#if !p.sac}<p class="warn">{t("hike.unknown")}</p>{/if}
   {#each warn as x}<p class="warn">{x}</p>{/each}
-  {#if s.profile && s.profile.length > 1}<Profile data={s.profile} up={p.up} down={p.down} ahead={Array.isArray(s.ahead) ? s.ahead : null} text={A.aheadText()} note={A.aheadNote()} />{/if}
+  <WayPicture route={p.route} goals={p.goals} drive={p.park ? p.drive : 0} trail={{ sac: p.sac, path: p.path, paved: p.paved, known: !!(p.sac || p.map) }}>
   <ul>
     <li>{shape(p)}{p.sac ? `, ${t("hike.grade", { n: p.sac })}: ${t("hike.s" + p.sac)}` : ""}</li>
     {#if p.sac || p.map}<li>{t("hike.trails", { n: Math.round(p.path * 100) })}, {t("hike.tar", { n: Math.round(p.paved * 100) })}</li>{/if}
     <li>{t("hike.highest", { h: A.height(p.top) })}</li>
     {#if p.park}<li>{t("hike.park", { x: [p.park.name, p.park.address].filter(Boolean).join(", ") })}, {t("hike.byCar", { t: A.minutes(p.drive) })}</li>{/if}
   </ul>
-  <Conditions />
+  </WayPicture>
   <p class="note">{t("hike.note")}</p>
 {:else}
   {#if !edit}

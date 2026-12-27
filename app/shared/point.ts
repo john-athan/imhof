@@ -1,7 +1,7 @@
 // What is known about any point on the map: how the ground lies, when the sun gets there, what the air does at that height,
 // where it is, what is written about the surroundings and who took a picture there. Pure, or with the fetch handed in.
 import { SRC } from "./sources";
-import { bearing, dist, type Pt } from "./geo";
+import { bearing, dist, lengths, pointAt, snap, type Pt } from "./geo";
 import { lang } from "./i18n";
 import { sun } from "./sun";
 import { decks, sky, type Deck, type Sky, type Values } from "./weather";
@@ -60,8 +60,8 @@ export async function articles(at: Pt, signal?: AbortSignal, f: F = fetch): Prom
   return ((await r.json()).query?.geosearch ?? []).map((x: any) => ({ title: x.title, m: x.dist, url: `${host}/wiki/${encodeURIComponent(x.title.replaceAll(" ", "_"))}` }));
 }
 
-/** A photo and the place it was taken from. */
-export type Photo = { file: string; title: string; at: Pt; m: number; deg: number; thumb: string; full: string; w: number; h: number };
+/** A photo and the place it was taken from. `m` metres from the point looked at, or from the way, and then `along` metres after its start. */
+export type Photo = { along?: number; file: string; title: string; at: Pt; m: number; deg: number; thumb: string; full: string; w: number; h: number };
 /** Commons serves pictures only in certain widths; the next larger one than a phone needs, else the original. */
 const larger = (i: any): string => { const w = [1280, 960].find(x => x < i.width); return w && /\/330px-/.test(i.thumburl) ? i.thumburl.replace("/330px-", `/${w}px-`) : i.url; };
 export function photosOf(answer: any, at: Pt): Photo[] {
@@ -71,9 +71,28 @@ export function photosOf(answer: any, at: Pt): Photo[] {
   }).sort((a, b) => a.m - b.m);
 }
 /** Only photographs: around a mountain most files with coordinates are aerial survey sheets in TIFF. */
-export async function photos(at: Pt, signal?: AbortSignal, f: F = fetch): Promise<Photo[]> {
-  const near = `nearcoord:3km,${at[1].toFixed(5)},${at[0].toFixed(5)}`, q = new URLSearchParams({ action: "query", format: "json", formatversion: "2", origin: "*", generator: "search", gsrsearch: `filemime:image/jpeg ${near} boost-${near}`, gsrnamespace: "6", gsrlimit: "40", prop: "imageinfo|coordinates", iiprop: "url|size", iiurlwidth: "330", colimit: "50" });
+export async function photos(at: Pt, signal?: AbortSignal, f: F = fetch, around = "3km"): Promise<Photo[]> {
+  const near = `nearcoord:${around},${at[1].toFixed(5)},${at[0].toFixed(5)}`, q = new URLSearchParams({ action: "query", format: "json", formatversion: "2", origin: "*", generator: "search", gsrsearch: `filemime:image/jpeg ${near} boost-${near}`, gsrnamespace: "6", gsrlimit: "40", prop: "imageinfo|coordinates", iiprop: "url|size", iiurlwidth: "330", colimit: "50" });
   const r = await f(`${SRC.commons}?${q}`, { signal }); if (!r.ok) throw new Error(String(r.status)); return photosOf(await r.json(), at);
+}
+/** Where to ask for photos along a way: every two and a half kilometres, at eight places at most, and only once where the way comes back.
+ *  Rounded to about a hundred metres: the service need not know the way itself. */
+export function stands(line: Pt[]): { at: Pt; r: number }[] {
+  const len = lengths(line), all = len[len.length - 1], n = Math.min(8, Math.max(1, Math.ceil(all / 2500))), gap = all / n, r = Math.min(3000, Math.max(600, Math.round(gap / 2 + 400))), out: { at: Pt; r: number }[] = [];
+  for (let i = 0; i < n; i++) { const p = pointAt(line, len, (i + .5) * gap).at, at: Pt = [+p[0].toFixed(3), +p[1].toFixed(3)]; if (out.every(o => dist(o.at, at) > r * .5)) out.push({ at, r }); }
+  return out;
+}
+/** The photos taken within `far` metres of the way, in the order you pass them, and no more than two from each twelfth of it, so that no one place fills the list. */
+export function besideWay(list: Photo[], line: Pt[], far = 250): Photo[] {
+  const len = lengths(line), all = len[len.length - 1] || 1, full = new Map<number, number>();
+  return [...new Map(list.map(p => [p.file, p])).values()].map(p => { const s = snap(line, len, p.at); return { ...p, m: s.off, along: s.along, deg: bearing(s.at, p.at) }; }).filter(p => p.m <= far).sort((a, b) => a.m - b.m)
+    .filter(p => { const k = Math.min(11, Math.floor(p.along / all * 12)), n = full.get(k) ?? 0; full.set(k, n + 1); return n < 2; }).sort((a, b) => a.along - b.along);
+}
+/** One question after the other, as Commons asks of its guests. A place that fails is left out; only when all fail there is an error. */
+export async function photosAlong(line: Pt[], signal?: AbortSignal, f: F = fetch): Promise<Photo[]> {
+  const got: Photo[] = []; let ok = 0, last: unknown;
+  for (const s of stands(line)) try { got.push(...await photos(s.at, signal, f, `${s.r}m`)); ok++; } catch (e) { if (signal?.aborted) throw e; last = e; }
+  if (!ok) throw last; return besideWay(got, line);
 }
 export type Credit = { by: string; licence: string; taken: string; text: string };
 const NAMED: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', nbsp: " ", apos: "'" };

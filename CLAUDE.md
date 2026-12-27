@@ -18,6 +18,9 @@
 - What a card says about any point is `app/shared/point.ts`, gathered in `app/client/lib/around.svelte.ts`; each part comes alone
   and one that fails is left out. Photos come from the Commons search with `filemime:image/jpeg`: its plain geosearch returns mostly
   aerial survey sheets in the mountains. Test runs use up Open-Meteo's allowance per minute: a missing forecast may be a 429.
+- The picture of a walk is `app/shared/picture.ts` (SVG as text, no DOM), shown by `WayPicture.svelte`. It draws only what the data says, clouds at their
+  real heights; no scenery for looks. Labels go through `chip`, which finds a free place. Photos along a way are `photosAlong` in `point.ts`: one question
+  after the other, points rounded to 100 m.
 - The Moon is a second map (`app/client/map/moon.ts`, style in `style.ts`) that lives only while it is open. The app carries tiles to zoom 3 and
   the names (`bun tools/moon.ts <work folder>` makes `app/vendor/moon`); finer ones are cut from one large GeoTIFF at the USGS by range
   requests (`app/shared/cog.ts`, `moon.ts`). A change to `MOON_TONE` needs the tool run again, or the two no longer match.

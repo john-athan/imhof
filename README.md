@@ -21,6 +21,7 @@ Named after Eduard Imhof, who painted the Swiss relief maps. His rules are the s
 - Search, categories, place cards with opening hours, photos and departures.
 - The snow line, as satellites last saw it: a line on the map, white above it.
 - The weather of this quarter of an hour in the tilted view: rain, snow above the height where it melts, clouds at their forecast height with their shadows on the ground, and the wind that slants them.
+- A hike or walk at a glance: one picture drawn from its data, and photos taken along the way.
 - The weather on the elevation profile of a walk or ride, for the hour you get to each place: when you are in cloud, where snow turns to rain, how cold it is.
 - Daylight on a hike, walk or ride: a warning when part of it lies before sunrise or after sunset, whether the Moon helps then, and when to leave instead; how long the sun reaches you over the mountains; the UV index, with a warning when it is high or snow adds to it.
 - Routes by car, bike, foot and public transport with live delays; elevation profile; stops on the way.
@@ -51,7 +52,7 @@ No account, no analytics, no ads, no Google services. Your position is read on t
 | valhalla1.openstreetmap.de (FOSSGIS) | start, end and mode of a route; for hikes your position, car parks, goals and the trails between them | routes, hikes |
 | api.transitous.org | start and end of a trip, optional time, a stop | public transport, departures |
 | xn--3n8h.kaleve.dev | boarding and destination stops and scheduled departure minute, only on tapping the Anzeiger link | regional trip reliability in the browser |
-| wikidata.org, wikipedia.org, commons.wikimedia.org | the wikidata id or file name of a place; coordinates of a place you open | texts, articles and photos nearby |
+| wikidata.org, wikipedia.org, commons.wikimedia.org | the wikidata id or file name of a place; coordinates of a place you open; for a walk or hike up to eight points along it, rounded to about 100 m (Commons only) | texts, articles and photos nearby and along the way |
 
 When a service does not answer, nothing goes to a replacement: the app only loads more map tiles of the area. What it learned about a place you opened (details, text) stays on the phone for the next time without a connection.
 

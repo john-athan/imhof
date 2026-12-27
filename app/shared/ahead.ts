@@ -43,6 +43,12 @@ export function along(list: Ahead[], m: number): Omit<Ahead, "e"> {
   const j = Math.max(1, list.findIndex(x => x.m >= m)), a = list[j - 1], b = list[j] ?? a, u = b.m > a.m ? Math.min(1, Math.max(0, (m - a.m) / (b.m - a.m))) : 0, mix = (x: number, y: number) => x + (y - x) * u, [n, o] = u < .5 ? [a, b] : [b, a];
   return { m, at: mix(a.at, b.at), temp: mix(a.temp, b.temp), melt: mix(a.melt, b.melt), wet: n.wet, rate: n.rate, feels: mix(a.feels, b.feels), wind: mix(a.wind, b.wind), gusts: mix(a.gusts, b.gusts), sight: n.sight, lying: mix(a.lying, b.lying), uv: a.uv === null || b.uv === null ? n.uv : mix(a.uv, b.uv), decks: n.decks.map(d => { const p = o.decks.find(x => x.base < d.top && d.base < x.top); if (!p) return d; const [x, y] = n === a ? [d, p] : [p, d]; return { base: mix(x.base, y.base), top: mix(x.top, y.top), cover: mix(x.cover, y.cover) }; }) };
 }
+/** Decks that touch from one point of the way to the next are one cloud: `at` has its edges at the points `i` where it is there. */
+export function cloudRuns(way: Deck[][]): { at: { i: number; base: number; top: number }[]; cover: number }[] {
+  type Run = ReturnType<typeof cloudRuns>[0]; const done: Run[] = []; let open: { d: Deck; r: Run }[] = [];
+  way.forEach((decks, i) => { const next: typeof open = []; for (const d of decks) { const o = open.find(x => x.d.base < d.top && d.base < x.d.top && !next.some(n => n.r === x.r)), r = o?.r ?? { at: [], cover: 0 }; if (!o) done.push(r); r.at.push({ i, base: d.base, top: d.top }); r.cover = Math.max(r.cover, d.cover); next.push({ d, r }); } open = next; });
+  return done;
+}
 export type Gist = { inside: { from: number; to: number; h: number } | null; whole: boolean; over: number | null; under: number | null; wet: { at: number; snow: boolean } | null };
 /** The way in one sentence: when it is in cloud, or how high the clouds hang over it (`over`) or how far they reach up below it (`under`), and when it first rains or snows. */
 export function gist(list: Ahead[], p: Profile): Gist {

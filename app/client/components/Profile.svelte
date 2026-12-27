@@ -1,7 +1,7 @@
 <script lang="ts">
   import { t, lang } from "../../shared/i18n";
   import { clock } from "../../shared/format";
-  import { along, type Ahead } from "../../shared/ahead";
+  import { along, cloudRuns, type Ahead } from "../../shared/ahead";
   let { data, up, down, ahead = null, text = "", note = "" }: { data: [number, number][]; up: number; down: number; ahead?: Ahead[] | null; text?: string; note?: string } = $props();
   const W = 340, H = $derived(ahead ? 128 : 74), total = $derived(data[data.length - 1]?.[0] || 1), lo = $derived(Math.min(...data.map(d => d[1]))), hi = $derived(Math.max(...data.map(d => d[1]))), span = $derived(Math.max(40, hi - lo));
   const way = $derived(ahead ? data.map(d => ({ e: d[1], ...along(ahead, d[0]) })) : []);
@@ -9,12 +9,7 @@
   const top = $derived.by(() => { if (!ahead) return lo + span; const over = Math.min(...way.flatMap(w => w.decks.map(d => d.base)).filter(b => b > hi), Infinity); return Math.min(lo + span * 1.9, Math.max(lo + span * 1.3, over < Infinity ? over + span * .25 : 0)); });
   const X = (m: number) => m / total * W, Y = (e: number) => H - 4 - (e - lo) / (top - lo) * (H - 14), xy = (m: number, e: number) => `${X(m).toFixed(1)},${Math.max(-4, Math.min(H + 4, Y(e))).toFixed(1)}`;
   const pts = $derived(data.map(([m, e]) => xy(m, e)).join(" "));
-  /** Each run of decks that touch from one point to the next is one shape. */
-  const clouds = $derived.by(() => {
-    const done: { up: string[]; lo: string[]; cover: number }[] = []; let open: { d: { base: number; top: number }; s: (typeof done)[0] }[] = [];
-    way.forEach((w, i) => { const next: typeof open = []; for (const d of w.decks) { const o = open.find(x => x.d.base < d.top && d.base < x.d.top && !next.some(n => n.s === x.s)), c = o?.s ?? { up: [], lo: [], cover: 0 }; if (!o) done.push(c); c.up.push(xy(data[i][0], d.top)); c.lo.push(xy(data[i][0], d.base)); c.cover = Math.max(c.cover, d.cover); next.push({ d, s: c }); } open = next; });
-    return done.filter(c => c.up.length > 1).map(c => ({ points: [...c.up, ...c.lo.reverse()].join(" "), cover: c.cover }));
-  });
+  const clouds = $derived(cloudRuns(way.map(w => w.decks)).filter(c => c.at.length > 1).map(c => ({ points: [...c.at.map(d => xy(data[d.i][0], d.top)), ...c.at.map(d => xy(data[d.i][0], d.base)).reverse()].join(" "), cover: c.cover })));
   const melt = $derived(way.map((w, i) => xy(data[i][0], w.melt)).join(" ")), meltAt = $derived.by(() => { const w = way[way.length >> 3]; return w && w.melt > lo && w.melt < top ? w.melt : null; });
   /** The word for the grey, inside the cloud at its left end; the snowfall limit is named on the side where the way is further from it. */
   const cloudAt = $derived.by(() => { const i = way.findIndex(w => w.decks.some(d => d.top > lo && d.base < top - (top - lo) * .2)), d = way[i]?.decks.find(d => d.top > lo && d.base < top - (top - lo) * .2); return d ? { x: Math.min(.7, data[i][0] / total), y: Math.max(4, Y(Math.min(d.top, top)) + 4) } : null; });
