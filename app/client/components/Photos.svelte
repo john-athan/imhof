@@ -4,6 +4,7 @@
   import { t, locale } from "../../shared/i18n";
   import { commonsPage, credit, eighth, type Credit, type Photo } from "../../shared/point";
   import Icon from "./Icon.svelte"; import { around } from "../lib/around.svelte"; import { s } from "../lib/state.svelte"; import * as A from "../lib/actions"; import * as C from "../map/controller"; import * as N from "../lib/native";
+  let { way = false }: { way?: boolean } = $props();
   const list = $derived(Array.isArray(around.photos) ? around.photos : []), open = $derived(around.open), p = $derived(open === null ? null : list[open]);
   let credits = $state<Record<string, Credit | null>>({}), reel = $state<HTMLElement>(), settle: any;
   $effect(() => { const f = p?.file; if (f && !(f in credits)) { credits[f] = null; credit(f).then(c => { credits[f] = c; }, () => { delete credits[f]; }); } });
@@ -11,7 +12,7 @@
   $effect(() => { const i = open; if (i === null) return; tick().then(() => { if (reel && Math.round(reel.scrollLeft / reel.clientWidth) !== i) reel.scrollLeft = i * reel.clientWidth; }); });
   const scrolled = () => { clearTimeout(settle); settle = setTimeout(() => { if (reel && around.open !== null) around.open = Math.min(list.length - 1, Math.max(0, Math.round(reel.scrollLeft / reel.clientWidth))); }, 90); };
   const keys = (e: KeyboardEvent) => { if (open !== null && (e.key === "ArrowRight" || e.key === "ArrowLeft")) around.open = Math.min(list.length - 1, Math.max(0, open + (e.key === "ArrowRight" ? 1 : -1))); };
-  const from = (x: Photo) => (x.m < 25 ? t("photo.here") : t("photo.where", { m: A.meters(x.m), d: t("dir." + eighth(x.deg)) }));
+  const from = (x: Photo) => (x.along !== undefined ? t(x.m < 25 ? "photo.onWay" : "photo.offWay", { a: A.meters(x.along), m: A.meters(x.m) }) : x.m < 25 ? t("photo.here") : t("photo.where", { m: A.meters(x.m), d: t("dir." + eighth(x.deg)) }));
   const date = (d: string) => (d.length === 10 ? new Date(d + "T12:00").toLocaleDateString(locale(), { day: "numeric", month: "long", year: "numeric" }) : d.slice(0, 4));
   /** The sheet moves by transform, and inside it nothing can cover the screen. */
   const over = (n: HTMLElement) => { document.body.append(n); n.querySelector<HTMLElement>(".x")?.focus(); return { destroy: () => n.remove() }; };
@@ -19,8 +20,8 @@
 <svelte:window onkeydown={keys} />
 {#if around.photos === null}<div class="strip" aria-hidden="true">{#each [1, 2, 3, 4] as _}<i></i>{/each}</div>
 {:else if around.photos === "failed"}<p class="note">{t("point.photosFail")}</p>
-{:else if !list.length}<p class="note">{t("point.noPhotos")}</p>
-{:else}<h2>{t("point.photos")}</h2><div class="strip" data-nodrag>{#each list as x, i (x.file)}<button aria-label={`${x.title}, ${from(x)}`} onclick={() => (around.open = i)}><img src={x.thumb} alt="" loading="lazy" /><small>{A.meters(x.m)}</small></button>{/each}</div>{/if}
+{:else if !list.length}<p class="note">{t(way ? "photo.noneWay" : "point.noPhotos")}</p>
+{:else}<h2>{t(way ? "photo.way" : "point.photos")}</h2><div class="strip" data-nodrag>{#each list as x, i (x.file)}<button aria-label={`${x.title}, ${from(x)}`} onclick={() => (around.open = i)}><img src={x.thumb} alt="" loading="lazy" /><small>{A.meters(x.along ?? x.m)}</small></button>{/each}</div>{/if}
 {#if p && open !== null}<div class="viewer" use:over role="dialog" aria-modal="true" aria-label={t("photo.view")}>
   <div class="reel" bind:this={reel} onscroll={scrolled}>{#each list as x, i (x.file)}<figure>{#if Math.abs(i - open) < 2}<img src={x.full} alt={x.title} style:background-image={`url("${x.thumb}")`} style:aspect-ratio={`${x.w}/${x.h}`} />{/if}</figure>{/each}</div>
   <button class="x" aria-label={t("photo.close")} onclick={() => (around.open = null)}><Icon name="close" /></button><span class="n">{t("photo.of", { i: open + 1, n: list.length })}</span>

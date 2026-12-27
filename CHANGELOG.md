@@ -6,6 +6,12 @@ that F-Droid shows live in `fastlane/metadata/android/en-US/changelogs/`.
 
 ## [Unreleased]
 
+### Added
+- Photos taken along a hike or walk, in the order you pass them: on the map and as a strip in the preview, from Wikimedia Commons
+
+### Changed
+- The preview of a hike or walk is a picture drawn from its data: the climb, clouds at their real heights, rain and snow, the light of the hour, sun and Moon, wind, trail grade and surface, with the numbers in place. The tables are still there under All the numbers
+
 ## [0.9] - 2026-12-26
 
 ### Added

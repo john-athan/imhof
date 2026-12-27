@@ -158,7 +158,7 @@ export function setPhotos(list: Photo[], open: (i: number) => void) {
 }
 const thinSoon = () => { if (!thinning) thinning = requestAnimationFrame(() => { thinning = 0; thin(); }); };
 function thin() {
-  const taken: { x: number; y: number }[] = pinAt ? [map.project(pinAt)] : [];
+  const taken: { x: number; y: number }[] = [...(pinAt ? [map.project(pinAt)] : []), ...ends.map(m => map.project(m.getLngLat()))];
   for (const { m, at } of shots) { const p = map.project(at), free = taken.every(q => Math.abs(q.x - p.x) > 58 || Math.abs(q.y - p.y) > 60); if (free) taken.push(p); m.getElement().classList.toggle("dot", !free); }
 }
 /** Webcams: a lens, and the wedge of what it sees, which turns with the map. */

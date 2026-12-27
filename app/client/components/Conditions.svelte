@@ -27,7 +27,7 @@
     if (d.moon) out.push({ k: t("way.moon"), v: t("way.lit", { n: Math.round(d.moon.lit * 100) }), more: d.moon.up ? t("way.moonUp", { a: A.clock(d.moon.up[0]), b: A.clock(d.moon.up[1]) }) : t("way.moonDown") });
     const uv = w?.uv ?? d.uv; if (d.uv.most > 0) out.push({ k: t("way.uv"), v: uvWord(uv.most), more: uv.most < .5 ? "" : t(w?.uv ? "way.uvAt" : "way.uvClear", { t: A.clock(uv.at) }) }); return out;
   });
-  const show = () => { s.detent = "full"; setTimeout(() => document.querySelector("#way")?.scrollIntoView({ block: "start", behavior: "smooth" }), 320); };
+  const show = () => { s.detent = "full"; setTimeout(() => { const el = document.querySelector("#way"); el?.closest("details")?.setAttribute("open", ""); el?.scrollIntoView({ block: "start", behavior: "smooth" }); }, 320); };
 </script>
 {#if w && brief}<button class="brief" aria-label={t("way.more")} onclick={show}><span>{temp}</span><span>{high}</span>{#if w.rain > 0 || w.snow > 0}<span>{[w.rain > 0 && `☂ ${few(w.rain, "mm")}`, w.snow > 0 && `❄ ${few(w.snow, "cm")}`].filter(Boolean).join("  ")}</span>{/if}{#if cloud}<span>{t("way.inShort", { n: cloud })}</span>{/if}<span>{t("way.gustsShort", { n: r0(w.gusts.most) })}</span>{#if s.day && nightly(s.day)}<span>☾ {nightShort(s.day)}</span>{/if}{#if w.uv && s.day && w.uv.most >= 2.5}<span>UV {Math.round(w.uv.most)}</span>{/if}</button>
 {:else if !brief && (w || heaven.length)}<section id="way"><h2>{t("way.title")}</h2><dl>{#each [...facts, ...heaven] as f (f.k)}<div><dt>{f.k}</dt><dd>{f.v}{#if f.more}<small>{f.more}</small>{/if}</dd></div>{/each}</dl></section>{/if}

@@ -2,8 +2,9 @@
 import * as C from "../map/controller";
 import { landAround, lieAt } from "../map/heights";
 import { weatherAt } from "../map/weather";
-import { articles, photos, sunshine, type Air, type Article, type Day, type Lie, type Photo } from "../../shared/point";
+import { articles, photos, photosAlong, sunshine, type Air, type Article, type Day, type Lie, type Photo } from "../../shared/point";
 import { whereabouts } from "./fallback";
+import type { Pt } from "../../shared/geo";
 import type { Place } from "../../shared/places";
 import { near, type Cam, type Row } from "../../shared/webcams";
 import { openUrl } from "./native";
@@ -14,6 +15,14 @@ let list: Promise<Row[]> | null = null;
 const webcams = () => (list ??= fetch("/webcams.json").then(r => r.json())).catch(e => { list = null; throw e; });
 export const around = $state<Around>(none());
 
+/** The photos along a way, on the map and for the panel; what it returns takes them away again. The last way is remembered. */
+let walked: { key: string; list: Photo[] } | null = null;
+export function lookAlong(line: Pt[]): () => void {
+  const c = new AbortController(), key = [line.length, line[0], line[line.length >> 1], line[line.length - 1]].join(), show = (l: Photo[]) => { if (c.signal.aborted) return; walked = { key, list: l }; around.photos = l; C.setPhotos(l, i => { around.open = i; }); };
+  Object.assign(around, none()); C.setPhotos([], () => {});
+  if (walked?.key === key) show(walked.list); else photosAlong(line, c.signal).then(show, () => { if (!c.signal.aborted) around.photos = "failed"; });
+  return () => { c.abort(); C.setPhotos([], () => {}); Object.assign(around, none()); };
+}
 /** Starts looking; what it returns stops it and clears the map again. */
 export function look(p: Place, now: Date, weather: boolean): () => void {
   const c = new AbortController(), on = <T,>(job: Promise<T>, take: (x: T) => void) => job.then(x => { if (!c.signal.aborted) take(x); }, () => {}), at = [...p.at] as Place["at"];

@@ -1,7 +1,7 @@
 <script lang="ts">
   import { t, locale } from "../../shared/i18n";
   import JourneyTime from "./JourneyTime.svelte";
-  import Icon from "./Icon.svelte"; import Profile from "./Profile.svelte"; import Conditions from "./Conditions.svelte"; import { s, go, keep } from "../lib/state.svelte"; import * as A from "../lib/actions"; import { nightText, uvText } from "../lib/daylight"; import { span } from "../../shared/ahead"; import { climb, modeColor, type Mode, type Route } from "../../shared/routes";
+  import Icon from "./Icon.svelte"; import Profile from "./Profile.svelte"; import WayPicture from "./WayPicture.svelte"; import Conditions from "./Conditions.svelte"; import { s, go, keep } from "../lib/state.svelte"; import * as A from "../lib/actions"; import { nightText, uvText } from "../lib/daylight"; import { span } from "../../shared/ahead"; import { climb, modeColor, type Mode, type Route } from "../../shared/routes";
   const MODES: Mode[] = ["auto", "transit", "bicycle", "pedestrian"];
   const r = $derived(s.routes[s.chosen]), c = $derived(s.profile ? climb(s.profile) : null);
   /** What the sky holds for a walk or a ride. Whoever leaves now for a short way sees for themselves that it is dark. */
@@ -38,9 +38,9 @@
   {#each warn as x}<p class="warn">{x}</p>{/each}
   {#each s.routes as x, i}<button class="trip" class:on={i === s.chosen} onclick={() => A.choose(i)}><span class="hd"><b>{A.minutes(x.time)}</b><span>{A.meters(x.length)}</span></span><small>{note(x, i)}</small></button>{/each}
   <p class="src">{t(s.byMap ? "calcMap" : s.own ? "calcLocal" : "calcServer")}</p>
-  {#if s.profile && c && r.mode !== "auto"}<Profile data={s.profile} up={c.up} down={c.down} ahead={Array.isArray(s.ahead) ? s.ahead : null} text={A.aheadText()} note={A.aheadNote()} />{:else if A.aheadText()}<p class="note">{A.aheadText()}</p>{/if}
+  {#if r.mode === "pedestrian"}<WayPicture route={r} />{:else if s.profile && c && r.mode !== "auto"}<Profile data={s.profile} up={c.up} down={c.down} ahead={Array.isArray(s.ahead) ? s.ahead : null} text={A.aheadText()} note={A.aheadNote()} />{:else if A.aheadText()}<p class="note">{A.aheadText()}</p>{/if}
 {/if}
-{#if r && !s.routing}<Conditions />{/if}
+{#if r && !s.routing && r.mode !== "pedestrian"}<Conditions />{/if}
 <style>
   .warn{background:var(--paper2);border-left:4px solid var(--bad);border-radius:4px 12px 12px 4px;padding:9px 12px;margin:6px 0 8px;font-size:15px}
   .src{color:var(--soft);font-size:13px;padding:6px 14px}
