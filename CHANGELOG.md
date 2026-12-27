@@ -6,6 +6,8 @@ that F-Droid shows live in `fastlane/metadata/android/en-US/changelogs/`.
 
 ## [Unreleased]
 
+## [0.10] - 2026-12-27
+
 ### Added
 - Photos taken along a hike or walk, in the order you pass them: on the map and as a strip in the preview, from Wikimedia Commons
 
