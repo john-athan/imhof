@@ -60,6 +60,7 @@ export const T: Record<string, [string, string]> = {
   fromMapOffline: ["No connection. These come from the map on this phone.", "Kein Netz. Das hier steht in der Karte auf diesem Handy."],
   notOnMap: ["The search service cannot be reached, and the map around here does not show \"{q}\".", "Der Suchdienst ist nicht erreichbar, und auf der Karte in der Umgebung steht kein \"{q}\"."],
   notOnMapKind: ["The search service cannot be reached, and the map shows nothing of that kind here.", "Der Suchdienst ist nicht erreichbar, und die Karte zeigt hier nichts davon."],
+  noTerrain: ["The terrain heights are not loading right now.", "Die Höhendaten laden gerade nicht."],
   noMapHere: ["There is no connection, and the map of this area is not on the phone. Save it under Offline maps while you are online.", "Es gibt kein Netz, und die Karte dieser Gegend ist nicht auf dem Handy. Speichere sie unter Offline-Karten, solange du Netz hast."],
   noWayMap: ["The roads on the map do not connect these places.", "Auf der Karte führt kein Weg zwischen diesen Orten hindurch."],
   nothingNear: ["There is nothing of that kind nearby.", "Hier in der Nähe gibt es nichts davon."],

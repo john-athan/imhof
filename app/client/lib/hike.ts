@@ -47,7 +47,7 @@ export async function find(more = false, again = false) {
     const setOut = leaving(from).getTime(); s.hikeFor = setOut; const far = w.drive ? H.reach(w.drive) : w.hours * v.flat / 2.6 * 1000; say("hike.land");
     const [ring, ground] = await Promise.all([w.drive ? ask(sig, x => H.drivable(from, Math.min(60, w.drive), x)) : null, landFar(from, far + 4000)]); sig.throwIfAborted();
     const mids = w.drive ? H.areas(from, w, ground, p => !ring || H.inside(ring, H.toward(from, p, Math.min(1, 60 / w.drive * 1.06))), 3, searched) : [from]; searched.push(...mids);
-    if (!mids.length) { s.hiking = ""; s.hikeError = t(more ? "hike.noMore" : "hike.none"); return; }
+    if (!mids.length) { s.hiking = ""; s.hikeError = t(ground(from) === null ? (navigator.onLine ? "noTerrain" : "noMapHere") : more ? "hike.noMore" : "hike.none"); return; }
 
     // what stands there, and which of it a trail of the right kind leads to
     say("hike.goals"); const km = w.drive ? 9 : Math.min(12, far / 1000); let answered = 0; type Area = { land: (p: Pt) => number | null; goals: { p: Place; w: number }[]; parks: Place[] };

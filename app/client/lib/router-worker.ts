@@ -11,8 +11,10 @@ import { setLang, t } from "../../shared/i18n";
 const NAME = "region.imr"; let router: Router | null = null, handle: any = null;
 const dir = () => navigator.storage.getDirectory();
 const shut = () => { handle?.close(); handle = null; router = null; };
-async function open(): Promise<any> {
-  if (router) return info();
+/** One opening at a time: the file lets itself be held once, and a second try beside the first would answer "no region". */
+let opening: Promise<any> | null = null;
+const open = (): Promise<any> => router ? Promise.resolve(info()) : (opening ??= load().finally(() => { opening = null; }));
+async function load(): Promise<any> {
   let f: any; try { f = await (await dir()).getFileHandle(NAME); } catch { return null; }
   handle = await f.createSyncAccessHandle();
   try { const size = handle.getSize(); router = new Router(new Region({ size, read(at, len) { const b = new Uint8Array(len); handle.read(b, { at }); return b; } })); return info(); } catch { shut(); await (await dir()).removeEntry(NAME).catch(() => {}); return null; }
@@ -30,7 +32,9 @@ async function take(file: Blob, progress: (n: number) => void) {
 /* ---- out of the map: a register of places and road networks, for when nobody else answers ---- */
 const sheets = new Map<string, Sheet>(), nets = new Map<number, Router>(), M = 1e6;
 const pages = (keys: string[]) => keys.flatMap(k => sheets.get(k) ?? []);
-async function network(net?: number): Promise<Router> { if (net !== undefined) { const r = nets.get(net); if (!r) throw new Error("no such network"); return r; } await open(); if (!router) throw new Error(t("noNetNoRegion")); return router; }
+/** A network that was asked for goes to the back of the line, the one unused longest is dropped first. */
+function held(net: number): Router | undefined { const r = nets.get(net); if (r) { nets.delete(net); nets.set(net, r); } return r; }
+async function network(net?: number): Promise<Router> { if (net !== undefined) { const r = held(net); if (!r) throw new Error("no such network"); return r; } await open(); if (!router) throw new Error(t("noNetNoRegion")); return router; }
 /** Metres from each place to the nearest way one may walk, Infinity where it is too hard. */
 function near(r: Router, at: Pt[], hard: number): number[] { return at.map(p => { const a = r.anchor(Math.round(p[0] * M), Math.round(p[1] * M), "pedestrian"); return !a || !allowed(a.cell.attr[a.h], "pedestrian") || hardOf(a.cell.attr[a.h]) >= Math.min(hard, 3) ? Infinity : a.off; }); }
 /** What a walk goes over: the share of paths and of tarmac, and the hardest stretch. */
@@ -50,6 +54,7 @@ self.onmessage = async ({ data }: MessageEvent) => {
     else if (kind === "near") back({ ok: near(await network(data.net), data.at, data.hard) });
     else if (kind === "ground") back({ ok: ground(await network(data.net), data.line, data.hard) });
     else if (kind === "weave") { const r = weave(data.tiles); if (r) { nets.set(data.net, new Router(r)); if (nets.size > 6) nets.delete(nets.keys().next().value!); } back({ ok: !!r }); }
+    else if (kind === "has") back({ ok: !!held(data.net) });
     else if (kind === "forget") { sheets.clear(); back({ ok: true }); }
     else if (kind === "sheets") { for (const x of data.tiles) try { sheets.set(x.key, sheet(x.b, x.z, x.x, x.y)); } catch { /* a broken tile holds nothing */ } back({ ok: true }); }
     else if (kind === "find") back({ ok: lookUp(data.q, data.near, pages(data.keys)) });

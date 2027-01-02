@@ -85,7 +85,9 @@ export async function mapNet(points: Pt[], mode: "auto" | "bicycle" | "pedestria
   let far = 0; for (const a of points) far = Math.max(far, dist(points[0], a)); const wide = Math.max(mode === "pedestrian" ? 1200 : 2500, Math.min(25000, far * .22), extra);
   for (; z > 7; z--) {
     const list = along(points, wide, z); if (!list.length || list.length > (mode === "pedestrian" ? WALK : LIMIT)) continue;
-    const had = nets.find(n => n.z === z && list.every(t => n.keys.has(id(t)))); if (had) { nets.splice(nets.indexOf(had), 1); nets.push(had); return had; }
+    const had = nets.find(n => n.z === z && list.every(t => n.keys.has(id(t)))); if (had) { // the worker keeps its own count and drops networks, or all of them when it crashed: ask before relying on one
+      const there = await ask({ kind: "has", net: had.net }); signal?.throwIfAborted(); const i = nets.indexOf(had); if (i >= 0) nets.splice(i, 1); if (there) { nets.push(had); return had; }
+    }
     const got = await tiles(list, signal), ends = points.every(p => { const e = along([p], 0, z)[0], i = list.findIndex(t => id(t) === id(e)); return i >= 0 && !!got[i]?.b.length; }); if (!ends) continue;
     const have = got.filter((t): t is Got => !!t && t.b.length > 0); if (have.reduce((a, t) => a + t.b.length, 0) > 18e6 && z > 11) continue;
     const net = ++count; if (!(await ask({ kind: "weave", net, tiles: have }, undefined, have.map(t => t.b.buffer as ArrayBuffer)))) continue; signal?.throwIfAborted();

@@ -1,5 +1,6 @@
 // Elevation along a line or around a point, from the same terrain tiles the map draws (and through the same cache).
 import { load } from "./tiles";
+import { t } from "../../shared/i18n";
 import { SRC } from "../../shared/sources";
 import { lengths, pointAt, type Pt } from "../../shared/geo";
 import { beside, lie, type Lie } from "../../shared/point";
@@ -14,7 +15,7 @@ const read = (d: Uint8ClampedArray, q: number) => d[q] * 256 + d[q + 1] + d[q + 
 /** A long way is read from coarser tiles, about sixteen of them at most. */
 export async function heights(line: Pt[]): Promise<[number, number][]> {
   const len = lengths(line), total = len[len.length - 1], z = Math.max(6, Math.min(Z, Math.floor(Math.log2(430000000 / total)))), n = Math.min(220, Math.max(20, Math.round(total / 30))), out: [number, number][] = [];
-  for (let i = 0; i <= n; i++) { const m = total * i / n, s = spot(pointAt(line, len, m).at, z), d = await tile(s.x, s.y, z); if (d) out.push([m, read(d, s.q)]); }
+  for (let i = 0; i <= n; i++) { const m = total * i / n, s = spot(pointAt(line, len, m).at, z), d = await tile(s.x, s.y, z).catch(() => { throw new Error(t(navigator.onLine ? "noTerrain" : "noMapHere")); }); if (d) out.push([m, read(d, s.q)]); }
   return out;
 }
 /** Height, steepness and the way the slope faces. */
