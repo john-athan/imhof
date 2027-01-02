@@ -6,6 +6,13 @@ that F-Droid shows live in `fastlane/metadata/android/en-US/changelogs/`.
 
 ## [Unreleased]
 
+## [0.11] - 2027-01-02
+
+### Fixed
+- Without a connection, a route or hike search could stop with "no such network" after several others
+- A saved region file could be overlooked when two things asked for it at once
+- When the terrain heights cannot be loaded, the app says so instead of showing a raw error or claiming that no hike fits
+
 ## [0.10] - 2026-12-27
 
 ### Added

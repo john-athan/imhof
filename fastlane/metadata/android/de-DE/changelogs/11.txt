@@ -1,0 +1,1 @@
+Behoben: Routen und Wanderungen aus der Karte brechen nicht mehr mit einem Fehler ab, eine gespeicherte Regionsdatei wird nicht mehr übersehen, und fehlende Höhendaten werden benannt.

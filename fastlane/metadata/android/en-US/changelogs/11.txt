@@ -1,0 +1,1 @@
+Fixes: routes and hikes worked out from the map no longer fail with "no such network", a saved region file is not overlooked, and missing terrain heights are said in words.
